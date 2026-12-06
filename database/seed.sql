@@ -40,7 +40,7 @@ INSERT INTO feed_consumption (user_id, consumption_date, feed_type, quantity_kg,
 (1, DATE_SUB(CURDATE(), INTERVAL 3 DAY),  'Layer Mash Premium', 441.00, 0.52, 1),
 (1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Layer Mash Premium', 595.00, 0.52, 1),
 (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),  'Layer Mash Premium', 450.00, 0.52, 1),
-(1, CURDATE(),                            442.00, 0.52, 1);
+(1, CURDATE(),                            'Layer Mash Premium', 442.00, 0.52, 1);
 
 -- Mortality Records (includes a spike on day -2)
 INSERT INTO mortality_records (user_id, mortality_date, bird_category, quantity, cause_note, is_sample) VALUES
@@ -49,7 +49,7 @@ INSERT INTO mortality_records (user_id, mortality_date, bird_category, quantity,
 (1, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  'Layer', 2, 'Heat stress', 1),
 (1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Layer', 18, 'Sudden temperature spike in Shed 2', 1),
 (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),  'Layer', 4, 'Post-stress recovery', 1),
-(1, CURDATE(),                            2, 'Normal baseline', 1);
+(1, CURDATE(),                            'Layer', 2, 'Normal baseline', 1);
 
 -- Inventory (with low-stock items)
 INSERT INTO inventory (user_id, item_name, category, quantity, unit, reorder_threshold, purchase_price, purchase_date) VALUES
