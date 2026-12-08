@@ -12,4 +12,20 @@ const pool = mysql.createPool({
   dateStrings: true
 });
 
+// Runs fn(conn) inside a transaction; rolls back on error
+pool.withTx = async (fn) => {
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const out = await fn(conn);
+    await conn.commit();
+    return out;
+  } catch (e) {
+    await conn.rollback();
+    throw e;
+  } finally {
+    conn.release();
+  }
+};
+
 module.exports = pool;
