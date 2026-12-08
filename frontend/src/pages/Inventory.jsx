@@ -1,73 +1,86 @@
-// frontend/src/pages/Inventory.jsx
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
+import CrudManager from '../components/CrudManager';
+import { Alert, Empty, PageHeader } from '../components/ui';
+import { today, money, num, errMsg } from '../utils/format';
 
 export default function Inventory() {
-  const [items, setItems] = useState([]);
-  const [form, setForm] = useState({
-    item_name: '', category: 'Feed', quantity: '', unit: 'kg', reorder_threshold: 50, purchase_price: '', purchase_date: new Date().toISOString().slice(0, 10)
-  });
+  const [key, setKey] = useState(0);
+  const [history, setHistory] = useState([]);
+  const [restock, setRestock] = useState(null);
+  const [msg, setMsg] = useState({ type: '', text: '' });
 
-  const load = () => api.get('/operations/inventory').then((res) => setItems(res.data));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api.get('/operations/inventory/purchases').then((r) => setHistory(r.data)).catch(() => {});
+  }, [key]);
 
-  const handleSubmit = async (e) => {
+  const fields = [
+    { name: 'item_name', label: 'Item name', placeholder: 'e.g. Layer Mash 50kg bags' },
+    { name: 'category', label: 'Category', type: 'select', options: ['Feed', 'Medicine', 'Vaccine', 'Supplies'], default: 'Feed' },
+    { name: 'quantity', label: 'Stock quantity', type: 'number', min: 0, step: 0.01 },
+    { name: 'unit', label: 'Unit', placeholder: 'kg, vials, liters...' },
+    { name: 'reorder_threshold', label: 'Low-stock threshold', type: 'number', min: 0, step: 0.01, default: 10 },
+    { name: 'purchase_price', label: 'Total purchase price ($)', type: 'number', min: 0, step: 0.01, default: 0, createOnly: true },
+    { name: 'purchase_date', label: 'Purchase date', type: 'date', default: today, createOnly: true },
+    { name: 'record_expense', label: 'Also record as an expense', type: 'checkbox', default: true, createOnly: true }
+  ];
+  const columns = [
+    { key: 'item_name', label: 'Item' }, { key: 'category', label: 'Category' },
+    { key: 'quantity', label: 'In stock', render: (r) => `${num(r.quantity)} ${r.unit}` },
+    { key: 'reorder_threshold', label: 'Threshold' },
+    { key: 'status', label: 'Status', render: (r) => <span className={`badge ${r.is_low_stock ? 'badge-red' : 'badge-green'}`}>{r.is_low_stock ? 'Low stock' : 'OK'}</span> }
+  ];
+
+  const submitRestock = async (e) => {
     e.preventDefault();
-    await api.post('/operations/inventory', form);
-    setForm({ ...form, item_name: '', quantity: '', purchase_price: '' });
-    load();
+    try {
+      const { data } = await api.post(`/operations/inventory/${restock.item.id}/restock`, restock.form);
+      setMsg({ type: 'success', text: `Restocked. New stock: ${data.new_quantity} ${restock.item.unit}.` });
+      setRestock(null); setKey((k) => k + 1);
+    } catch (err) { setMsg({ type: 'error', text: errMsg(err, 'Could not restock.') }); }
   };
-
-  const adjustStock = async (id, currentQty, delta) => {
-    await api.put(`/operations/inventory/${id}`, { quantity: Math.max(0, Number(currentQty) + delta) });
-    load();
-  };
+  const setF = (k, v) => setRestock((r) => ({ ...r, form: { ...r.form, [k]: v } }));
 
   return (
-    <div>
-      <h2 style={{ marginBottom: '1rem' }}>Farm Inventory & Low-Stock Monitor</h2>
-      <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <div className="card-title">Add New Inventory Item</div>
-        <form onSubmit={handleSubmit} className="form-grid">
-          <input className="input" placeholder="Item Name" value={form.item_name} onChange={(e) => setForm({ ...form, item_name: e.target.value })} required />
-          <select value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
-            <option>Feed</option><option>Medicine</option><option>Vaccine</option><option>Supplies</option>
-          </select>
-          <input className="input" type="number" step="0.1" placeholder="Stock Quantity" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} required />
-          <input className="input" placeholder="Unit (kg, vials, packs)" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} required />
-          <input className="input" type="number" placeholder="Low-Stock Threshold" value={form.reorder_threshold} onChange={(e) => setForm({ ...form, reorder_threshold: e.target.value })} required />
-          <input className="input" type="number" step="0.01" placeholder="Purchase Price ($)" value={form.purchase_price} onChange={(e) => setForm({ ...form, purchase_price: e.target.value })} required />
-          <input className="input" type="date" value={form.purchase_date} onChange={(e) => setForm({ ...form, purchase_date: e.target.value })} required />
-          <button className="btn" type="submit">Add Item</button>
+    <>
+      <PageHeader title="Inventory" subtitle="Feed, medicines, vaccines and supplies. Purchases are logged and can create the matching expense automatically." />
+      <p className="note">Each purchase creates one expense, so spending is counted once in your finances. Untick "Also record as an expense" if you have already entered it there.</p>
+      <Alert type={msg.type || 'error'}>{msg.text}</Alert>
+      {restock && (
+        <form className="card" style={{ marginBottom: '1.25rem' }} onSubmit={submitRestock} aria-label="Restock form">
+          <div className="card-title">Restock: {restock.item.item_name}</div>
+          <div className="form-grid">
+            <div className="field"><label htmlFor="rs-qty">Quantity added ({restock.item.unit})</label>
+              <input id="rs-qty" className="input" type="number" min="0.01" step="0.01" required value={restock.form.quantity} onChange={(e) => setF('quantity', e.target.value)} /></div>
+            <div className="field"><label htmlFor="rs-price">Total price ($)</label>
+              <input id="rs-price" className="input" type="number" min="0" step="0.01" required value={restock.form.total_price} onChange={(e) => setF('total_price', e.target.value)} /></div>
+            <div className="field"><label htmlFor="rs-date">Purchase date</label>
+              <input id="rs-date" className="input" type="date" required value={restock.form.purchase_date} onChange={(e) => setF('purchase_date', e.target.value)} /></div>
+            <div className="field field-check"><label htmlFor="rs-exp">Also record as an expense</label>
+              <input id="rs-exp" type="checkbox" checked={restock.form.record_expense} onChange={(e) => setF('record_expense', e.target.checked)} style={{ width: 'auto' }} /></div>
+          </div>
+          <div className="actions"><button className="btn" type="submit">Confirm restock</button>
+            <button className="btn btn-outline" type="button" onClick={() => setRestock(null)}>Cancel</button></div>
         </form>
-      </div>
-
+      )}
+      <CrudManager title="Inventory Item" endpoint="/operations/inventory" fields={fields} columns={columns} addLabel="Add item"
+        refreshKey={key} onChange={() => setKey((k) => k + 1)}
+        rowActions={(row) => (
+          <button type="button" className="btn btn-sm" onClick={() => setRestock({ item: row, form: { quantity: '', total_price: '', purchase_date: today(), record_expense: true } })}>Restock</button>
+        )} />
       <div className="card">
-        <div className="card-title">Current Stock Status</div>
-        <table>
-          <thead><tr><th>Item</th><th>Category</th><th>In Stock</th><th>Reorder Level</th><th>Purchase Price</th><th>Status</th><th>Quick Adjust</th></tr></thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.id}>
-                <td><strong>{item.item_name}</strong></td>
-                <td>{item.category}</td>
-                <td>{item.quantity} {item.unit}</td>
-                <td>{item.reorder_threshold} {item.unit}</td>
-                <td>${Number(item.purchase_price).toFixed(2)}</td>
-                <td>
-                  {item.is_low_stock
-                    ? <span className="badge badge-red">Low Stock Alert</span>
-                    : <span className="badge badge-green">Adequate</span>}
-                </td>
-                <td style={{ display: 'flex', gap: '6px' }}>
-                  <button className="btn btn-outline" onClick={() => adjustStock(item.id, item.quantity, -10)}>-10</button>
-                  <button className="btn btn-outline" onClick={() => adjustStock(item.id, item.quantity, 10)}>+10</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <div className="card-title">Purchase history</div>
+        {history.length === 0 ? <Empty>No purchases recorded yet.</Empty> : (
+          <div className="table-wrap"><table>
+            <thead><tr><th>Date</th><th>Item</th><th>Quantity</th><th>Unit price</th><th>Total</th><th>Expense</th></tr></thead>
+            <tbody>{history.map((p) => (
+              <tr key={p.id}><td>{p.purchase_date}</td><td>{p.item_name}</td><td>{num(p.quantity)} {p.unit}</td>
+                <td>{money(p.unit_price)}</td><td>{money(p.total_cost)}</td>
+                <td>{p.expense_id ? <span className="badge badge-blue">Recorded</span> : <span className="badge badge-amber">Not recorded</span>}</td></tr>
+            ))}</tbody>
+          </table></div>
+        )}
       </div>
-    </div>
+    </>
   );
 }

@@ -1,51 +1,58 @@
-// frontend/src/pages/Register.jsx
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { User, Warehouse, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import AuthShell from '../components/AuthShell';
+import { Alert } from '../components/ui';
+import { errMsg } from '../utils/format';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Register() {
   const [form, setForm] = useState({ full_name: '', farm_name: '', email: '', password: '' });
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const { register } = useAuth();
   const navigate = useNavigate();
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    if (!EMAIL_RE.test(form.email.trim())) return setError('Enter a valid email address.');
+    if (form.password.length < 6) return setError('Password must be at least 6 characters.');
+    setBusy(true);
     try {
-      await register(form);
+      await register({ ...form, email: form.email.trim() });
       navigate('/');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Registration failed');
-    }
+    } catch (err) { setError(errMsg(err, 'Registration failed.')); }
+    setBusy(false);
   };
 
   return (
-    <div className="auth-wrap">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <h2 style={{ color: '#15803d', marginBottom: '0.4rem' }}>Create Farm Account</h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', marginBottom: '1.2rem' }}>Register your poultry operation on PoultryMind</p>
-        {error && <div className="badge badge-red" style={{ display: 'block', marginBottom: '1rem', padding: '0.5rem' }}>{error}</div>}
-        <div style={{ marginBottom: '0.75rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Full Name</label>
-          <input className="input" required onChange={(e) => setForm({ ...form, full_name: e.target.value })} />
-        </div>
-        <div style={{ marginBottom: '0.75rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Farm Name</label>
-          <input className="input" required onChange={(e) => setForm({ ...form, farm_name: e.target.value })} />
-        </div>
-        <div style={{ marginBottom: '0.75rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Email</label>
-          <input className="input" type="email" required onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <div style={{ marginBottom: '1.2rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Password (min 6 chars)</label>
-          <input className="input" type="password" required minLength={6} onChange={(e) => setForm({ ...form, password: e.target.value })} />
-        </div>
-        <button className="btn" style={{ width: '100%', justifyContent: 'center' }} type="submit">Register</button>
-        <p style={{ marginTop: '1rem', fontSize: '0.84rem', textAlign: 'center' }}>
-          Already registered? <Link to="/login" style={{ color: 'var(--primary-dark)', fontWeight: 600 }}>Sign In</Link>
-        </p>
+    <AuthShell title="Set up your farm in a minute."
+      subtitle="Create an account, add your flock, and start tracking eggs, feed, costs and biosecurity from day one.">
+      <form className="auth-card" onSubmit={handleSubmit} aria-label="Register form" noValidate>
+        <h2>Create your farm account</h2>
+        <p className="lead">It is free to start. You can add your records right after.</p>
+        <Alert type="error">{error}</Alert>
+        <div className="field"><label htmlFor="reg-name">Full name</label>
+          <div className="input-wrap"><User size={17} className="lead-icon" />
+            <input id="reg-name" className="input" placeholder="e.g. Abdul Kayum" value={form.full_name} onChange={set('full_name')} required maxLength={100} /></div></div>
+        <div className="field"><label htmlFor="reg-farm">Farm name</label>
+          <div className="input-wrap"><Warehouse size={17} className="lead-icon" />
+            <input id="reg-farm" className="input" placeholder="e.g. Green Valley Poultry" value={form.farm_name} onChange={set('farm_name')} required maxLength={120} /></div></div>
+        <div className="field"><label htmlFor="reg-email">Email</label>
+          <div className="input-wrap"><Mail size={17} className="lead-icon" />
+            <input id="reg-email" className="input" type="email" placeholder="you@farm.com" value={form.email} onChange={set('email')} required /></div></div>
+        <div className="field"><label htmlFor="reg-pass">Password (min 6 characters)</label>
+          <div className="input-wrap"><Lock size={17} className="lead-icon" />
+            <input id="reg-pass" className="input" type={show ? 'text' : 'password'} placeholder="At least 6 characters" value={form.password} onChange={set('password')} required />
+            <button type="button" className="reveal" aria-label={show ? 'Hide characters' : 'Show characters'} onClick={() => setShow((s) => !s)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
+        <button className="btn btn-block" type="submit" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</button>
+        <p className="auth-switch">Already have an account? <Link to="/login">Sign in</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }

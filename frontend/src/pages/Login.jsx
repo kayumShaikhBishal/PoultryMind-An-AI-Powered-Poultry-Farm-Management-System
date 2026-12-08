@@ -1,51 +1,51 @@
-// frontend/src/pages/Login.jsx
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Sprout } from 'lucide-react';
+import AuthShell from '../components/AuthShell';
+import { Alert } from '../components/ui';
+import { errMsg } from '../utils/format';
 
 export default function Login() {
-  const [email, setEmail] = useState('demo@poultrymind.edu');
-  const [password, setPassword] = useState('Demo@1234');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(''); setBusy(true);
     try {
-      await login(email, password);
+      await login(email.trim(), password);
       navigate('/');
-    } catch (err) {
-      setError(err.response?.data?.message || 'Login failed');
-    }
+    } catch (err) { setError(errMsg(err, 'Login failed.')); }
+    setBusy(false);
   };
 
   return (
-    <div className="auth-wrap">
-      <form className="auth-card" onSubmit={handleSubmit}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '0.5rem', color: '#15803d' }}>
-          <Sprout size={28} />
-          <h2>PoultryMind</h2>
+    <AuthShell title="Every egg counted. Every risk spotted."
+      subtitle="PoultryMind keeps your flock records in one place, forecasts egg production and warns you early when something looks off.">
+      <form className="auth-card" onSubmit={handleSubmit} aria-label="Sign in form">
+        <h2>Welcome back</h2>
+        <p className="lead">Sign in to see how your farm is doing today.</p>
+        <Alert type="error">{error}</Alert>
+        <div className="field"><label htmlFor="login-email">Email address</label>
+          <div className="input-wrap"><Mail size={17} className="lead-icon" />
+            <input id="login-email" className="input" type="email" autoComplete="username" placeholder="you@farm.com" value={email} onChange={(e) => setEmail(e.target.value)} required /></div></div>
+        <div className="field"><label htmlFor="login-password">Password</label>
+          <div className="input-wrap"><Lock size={17} className="lead-icon" />
+            <input id="login-password" className="input" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Your password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+            <button type="button" className="reveal" aria-label={show ? 'Hide characters' : 'Show characters'} onClick={() => setShow((s) => !s)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></div></div>
+        <button className="btn btn-block" type="submit" disabled={busy}>{busy ? 'Signing in...' : 'Sign in'}</button>
+        <div className="demo-box">
+          <span>Just looking around? Try the demo farm.</span>
+          <button type="button" className="btn btn-sm btn-yolk" onClick={() => { setEmail('demo@poultrymind.edu'); setPassword('Demo@1234'); }}>Fill demo login</button>
         </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', marginBottom: '1.25rem' }}>
-          AI-Powered Poultry Farm Management System
-        </p>
-        {error && <div className="badge badge-red" style={{ display: 'block', marginBottom: '1rem', padding: '0.5rem' }}>{error}</div>}
-        <div style={{ marginBottom: '0.85rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Email Address</label>
-          <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-        </div>
-        <div style={{ marginBottom: '1.25rem' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 600 }}>Password</label>
-          <input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-        </div>
-        <button className="btn" style={{ width: '100%', justifyContent: 'center' }} type="submit">Sign In</button>
-        <p style={{ marginTop: '1rem', fontSize: '0.84rem', textAlign: 'center' }}>
-          New farm account? <Link to="/register" style={{ color: 'var(--primary-dark)', fontWeight: 600 }}>Register here</Link>
-        </p>
+        <p className="auth-switch">New to PoultryMind? <Link to="/register">Create a farm account</Link></p>
       </form>
-    </div>
+    </AuthShell>
   );
 }
