@@ -1,74 +1,73 @@
 const express = require('express');
 const db = require('../config/db');
 const auth = require('../middleware/auth');
+const ah = require('../middleware/asyncHandler');
 
 const router = express.Router();
+router.use(auth);
 
-router.get('/', auth, async (req, res) => {
+router.get('/', ah(async (req, res) => {
   const uid = req.user.id;
-  try {
-    const [[birds]] = await db.query(
-      'SELECT COALESCE(SUM(current_count), 0) AS total_birds FROM poultry_flocks WHERE user_id = ? AND status = "Active"',
-      [uid]
-    );
-    const [[latestEggs]] = await db.query(
-      'SELECT COALESCE(eggs_collected, 0) AS daily_eggs, production_date FROM egg_production WHERE user_id = ? ORDER BY production_date DESC LIMIT 1',
-      [uid]
-    );
-    const [[feedSum]] = await db.query(
-      'SELECT COALESCE(SUM(quantity_kg), 0) AS total_feed_kg FROM feed_consumption WHERE user_id = ?',
-      [uid]
-    );
-    const [[latestMort]] = await db.query(
-      'SELECT COALESCE(SUM(quantity), 0) AS daily_mortality FROM mortality_records WHERE user_id = ? AND mortality_date = (SELECT MAX(mortality_date) FROM mortality_records WHERE user_id = ?)',
-      [uid, uid]
-    );
-    const [[lowStock]] = await db.query(
-      'SELECT COUNT(*) AS low_stock_count FROM inventory WHERE user_id = ? AND quantity <= reorder_threshold',
-      [uid]
-    );
-    const [[expSum]] = await db.query(
-      'SELECT COALESCE(SUM(amount), 0) AS total_expenses FROM expenses WHERE user_id = ?',
-      [uid]
-    );
-    const [[revSum]] = await db.query(
-      'SELECT COALESCE(SUM(amount), 0) AS total_revenue FROM revenue WHERE user_id = ?',
-      [uid]
-    );
+  const one = async (sql, params = [uid]) => (await db.query(sql, params))[0][0] || {};
 
-    const [eggTrend] = await db.query(
-      'SELECT production_date, eggs_collected FROM egg_production WHERE user_id = ? ORDER BY production_date ASC LIMIT 14',
-      [uid]
-    );
-    const [feedTrend] = await db.query(
-      'SELECT consumption_date, quantity_kg FROM feed_consumption WHERE user_id = ? ORDER BY consumption_date ASC LIMIT 14',
-      [uid]
-    );
-    const [missedTasks] = await db.query(
-      'SELECT id, task_title, category, due_date, status FROM biosecurity_tasks WHERE user_id = ? AND status != "Completed" ORDER BY due_date ASC LIMIT 5',
-      [uid]
-    );
+  const birds = await one("SELECT COALESCE(SUM(current_count),0) AS n FROM poultry_flocks WHERE user_id = ? AND status = 'Active'");
+  const eggs = await one('SELECT eggs_collected, production_date FROM egg_production WHERE user_id = ? ORDER BY production_date DESC, id DESC LIMIT 1');
+  const feed = await one('SELECT COALESCE(SUM(quantity_kg),0) AS kg, COALESCE(SUM(total_cost),0) AS cost FROM feed_consumption WHERE user_id = ?');
+  const mortDate = await one('SELECT MAX(mortality_date) AS d FROM mortality_records WHERE user_id = ?');
+  const mort = mortDate.d ? await one('SELECT COALESCE(SUM(quantity),0) AS n FROM mortality_records WHERE user_id = ? AND mortality_date = ?', [uid, mortDate.d]) : { n: 0 };
+  const exp = await one('SELECT COALESCE(SUM(amount),0) AS t FROM expenses WHERE user_id = ?');
+  const rev = await one('SELECT COALESCE(SUM(amount),0) AS t FROM revenue WHERE user_id = ?');
 
-    const totalExpenses = Number(expSum.total_expenses);
-    const totalRevenue = Number(revSum.total_revenue);
+  const [lowStock] = await db.query('SELECT id, item_name, quantity, unit, reorder_threshold FROM inventory WHERE user_id = ? AND quantity <= reorder_threshold ORDER BY item_name', [uid]);
+  const [eggTrend] = await db.query('SELECT * FROM (SELECT production_date, SUM(eggs_collected) AS eggs_collected FROM egg_production WHERE user_id = ? GROUP BY production_date ORDER BY production_date DESC LIMIT 14) t ORDER BY production_date ASC', [uid]);
+  const [feedTrend] = await db.query('SELECT * FROM (SELECT consumption_date, SUM(quantity_kg) AS quantity_kg FROM feed_consumption WHERE user_id = ? GROUP BY consumption_date ORDER BY consumption_date DESC LIMIT 14) t ORDER BY consumption_date ASC', [uid]);
+  const [mortTrend] = await db.query('SELECT * FROM (SELECT mortality_date, SUM(quantity) AS quantity FROM mortality_records WHERE user_id = ? GROUP BY mortality_date ORDER BY mortality_date DESC LIMIT 14) t ORDER BY mortality_date ASC', [uid]);
+  const [expenseByCategory] = await db.query('SELECT category, SUM(amount) AS total FROM expenses WHERE user_id = ? GROUP BY category', [uid]);
 
-    res.json({
-      kpis: {
-        total_birds: Number(birds.total_birds),
-        daily_eggs: latestEggs ? Number(latestEggs.daily_eggs) : 0,
-        total_feed_kg: Number(feedSum.total_feed_kg),
-        daily_mortality: Number(latestMort.daily_mortality),
-        low_stock_items: Number(lowStock.low_stock_count),
-        total_expenses: totalExpenses,
-        total_revenue: totalRevenue,
-        estimated_profit: Number((totalRevenue - totalExpenses).toFixed(2))
-      },
-      charts: { eggTrend, feedTrend },
-      alerts: missedTasks
-    });
-  } catch (err) {
-    res.status(500).json({ message: 'Failed to load dashboard', error: err.message });
-  }
-});
+  await db.query("UPDATE biosecurity_tasks SET status = 'Missed' WHERE user_id = ? AND status = 'Pending' AND due_date < CURDATE()", [uid]);
+  const [missed] = await db.query("SELECT id, task_title, due_date FROM biosecurity_tasks WHERE user_id = ? AND status = 'Missed' ORDER BY due_date DESC LIMIT 5", [uid]);
+  const [dueSoon] = await db.query("SELECT id, task_title, due_date FROM biosecurity_tasks WHERE user_id = ? AND status = 'Pending' AND due_date <= DATE_ADD(CURDATE(), INTERVAL 3 DAY) ORDER BY due_date LIMIT 5", [uid]);
+  const [openAlerts] = await db.query('SELECT id, detected_date, metric_type, severity FROM anomaly_alerts WHERE user_id = ? AND is_resolved = 0 ORDER BY detected_date DESC LIMIT 5', [uid]);
+
+  const [activities] = await db.query(
+    `(SELECT 'Egg production' AS type, CONCAT(eggs_collected, ' eggs collected') AS text, production_date AS date, id FROM egg_production WHERE user_id = ?)
+     UNION ALL (SELECT 'Feed', CONCAT(quantity_kg, ' kg ', feed_type), consumption_date, id FROM feed_consumption WHERE user_id = ?)
+     UNION ALL (SELECT 'Mortality', CONCAT(quantity, ' ', bird_category, ' birds'), mortality_date, id FROM mortality_records WHERE user_id = ?)
+     UNION ALL (SELECT 'Expense', CONCAT(description, ' ($', amount, ')'), expense_date, id FROM expenses WHERE user_id = ?)
+     UNION ALL (SELECT 'Revenue', CONCAT(source, ' ($', amount, ')'), sale_date, id FROM revenue WHERE user_id = ?)
+     UNION ALL (SELECT 'Visitor', CONCAT(visitor_name, ' - ', purpose), visit_date, id FROM visitor_logs WHERE user_id = ?)
+     ORDER BY date DESC, id DESC LIMIT 8`, [uid, uid, uid, uid, uid, uid]);
+
+  const notifications = [];
+  openAlerts.forEach((a) => notifications.push({ level: a.severity === 'High' ? 'danger' : 'warning', type: 'AI alert', message: `${a.metric_type} anomaly on ${a.detected_date} (${a.severity})`, link: '/ai-anomalies' }));
+  lowStock.forEach((i) => notifications.push({ level: 'warning', type: 'Low stock', message: `${i.item_name}: ${i.quantity} ${i.unit} left (threshold ${i.reorder_threshold})`, link: '/inventory' }));
+  missed.forEach((t) => notifications.push({ level: 'danger', type: 'Missed task', message: `${t.task_title} (was due ${t.due_date})`, link: '/biosecurity' }));
+  dueSoon.forEach((t) => notifications.push({ level: 'info', type: 'Due soon', message: `${t.task_title} (due ${t.due_date})`, link: '/biosecurity' }));
+
+  const totalExpenses = Number(exp.t);
+  const totalRevenue = Number(rev.t);
+  res.json({
+    kpis: {
+      total_birds: Number(birds.n),
+      daily_eggs: eggs.eggs_collected !== undefined ? Number(eggs.eggs_collected) : 0,
+      daily_eggs_date: eggs.production_date || null,
+      total_feed_kg: Number(feed.kg),
+      daily_mortality: Number(mort.n),
+      daily_mortality_date: mortDate.d || null,
+      low_stock_items: lowStock.length,
+      total_expenses: totalExpenses,
+      total_revenue: totalRevenue,
+      estimated_profit: Number((totalRevenue - totalExpenses).toFixed(2))
+    },
+    charts: {
+      eggTrend: eggTrend.map((r) => ({ ...r, eggs_collected: Number(r.eggs_collected) })),
+      feedTrend: feedTrend.map((r) => ({ ...r, quantity_kg: Number(r.quantity_kg) })),
+      mortalityTrend: mortTrend.map((r) => ({ ...r, quantity: Number(r.quantity) })),
+      expenseByCategory: expenseByCategory.map((r) => ({ category: r.category, total: Number(r.total) }))
+    },
+    activities,
+    notifications
+  });
+}));
 
 module.exports = router;
