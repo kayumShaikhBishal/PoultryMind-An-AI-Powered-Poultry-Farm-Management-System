@@ -1,8 +1,8 @@
 USE poultrymind_db;
 
--- Demo User (Password: Demo@1234 -> bcrypt hash generated via bcryptjs)
+-- Demo User (Password: Demo@1234 -> bcrypt hash)
 INSERT INTO users (id, full_name, email, password_hash, farm_name, role) VALUES
-(1, 'Kayum Shaikh Bishal', 'demo@poultrymind.edu', '$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy', 'GreenValley Agro Poultry Farm', 'owner');
+(1, 'Kayum Shaikh Bishal', 'demo@poultrymind.edu', '$2a$10$s8R2dQDtXQzBw5yDB5ETwOMH90u4bYCBD26hDkvLMkkfj2BgMVj1K', 'GreenValley Agro Poultry Farm', 'owner');
 
 INSERT INTO poultry_flocks (user_id, batch_name, bird_type, initial_count, current_count, hatch_date, status) VALUES
 (1, 'Batch A - Isa Brown Layers', 'Layer', 2500, 2465, DATE_SUB(CURDATE(), INTERVAL 180 DAY), 'Active'),
@@ -81,3 +81,17 @@ INSERT INTO biosecurity_tasks (user_id, task_title, category, due_date, status, 
 INSERT INTO visitor_logs (user_id, visit_date, visitor_name, purpose, vehicle_plate, sanitized_entry) VALUES
 (1, DATE_SUB(CURDATE(), INTERVAL 2 DAY), 'Dr. Mahmudul Hasan (Veterinarian)', 'Routine Flock Inspection', 'DHA-GA-14-8821', 1),
 (1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'AgroFeed Logistics Driver', 'Feed Unloading at Gate', 'DHA-TA-11-3092', 1);
+
+-- Purchase history for the sample inventory (not linked to expenses, so sample finance totals are unchanged)
+INSERT INTO inventory_purchases (user_id, inventory_id, purchase_date, quantity, unit_price) VALUES
+(1, 1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 2400.00, 0.52),
+(1, 2, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 180.00, 0.53),
+(1, 3, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 4.00, 15.00),
+(1, 4, DATE_SUB(CURDATE(), INTERVAL 8 DAY), 18.00, 6.11),
+(1, 5, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 6.00, 14.17);
+
+-- Feed plans for the Feed Cost Optimization & Profit Simulation module
+INSERT INTO feed_plans (user_id, plan_name, feed_type, price_per_kg, daily_kg_per_100_birds, notes) VALUES
+(1, 'Plan A - Premium Layer Mash', 'Layer Mash Premium', 0.52, 11.00, 'Current feed, balanced layer ration'),
+(1, 'Plan B - Economy Layer Mix', 'Economy Layer Mix', 0.44, 11.50, 'Cheaper per kg, slightly higher intake'),
+(1, 'Plan C - High-Protein Layer', 'High-Protein Layer Feed', 0.61, 10.50, 'Costlier per kg, lower intake per bird');

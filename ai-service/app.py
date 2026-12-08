@@ -13,22 +13,22 @@ def health():
 
 @app.route("/predict-eggs", methods=["POST"])
 def predict_eggs():
-    payload = request.get_json() or {}
-    records = payload.get("records", [])
-    horizon = int(payload.get("horizon_days", 7))
-    horizon = max(1, min(horizon, 60))
-    result = forecast_egg_production(records, horizon_days=horizon)
-    status = 400 if "error" in result else 200
-    return jsonify(result), status
+    payload = request.get_json(silent=True) or {}
+    try:
+        horizon = max(1, min(int(payload.get("horizon_days", 7)), 60))
+    except (TypeError, ValueError):
+        return jsonify({"error": "horizon_days must be a whole number between 1 and 60."}), 400
+    result = forecast_egg_production(payload.get("records", []), horizon_days=horizon)
+    return jsonify(result), (400 if "error" in result else 200)
 
 
 @app.route("/detect-anomalies", methods=["POST"])
 def detect_anomalies():
-    payload = request.get_json() or {}
+    payload = request.get_json(silent=True) or {}
     result = detect_farm_anomalies(
         payload.get("egg_records", []),
         payload.get("feed_records", []),
-        payload.get("mortality_records", [])
+        payload.get("mortality_records", []),
     )
     return jsonify(result), 200
 

@@ -1,162 +1,167 @@
+"""PoultryMind AI/ML engine: egg production forecasting and farm anomaly detection.
+
+Both features are statistical decision-support tools. Forecasts are estimates, not guarantees,
+and anomalies are early warnings only (they are NOT disease diagnoses).
+"""
 import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
 from sklearn.ensemble import IsolationForest
-from datetime import datetime, timedelta
+
+MIN_FORECAST_RECORDS = 3
+MIN_ANOMALY_RECORDS = 5
+
+
+def _daily(records, date_col, val_col):
+    """Aggregates raw records to one value per calendar date (several entries on a day are summed)."""
+    df = pd.DataFrame(records)
+    if df.empty or date_col not in df or val_col not in df:
+        return pd.DataFrame(columns=[date_col, val_col])
+    df[date_col] = pd.to_datetime(df[date_col], errors="coerce")
+    df[val_col] = pd.to_numeric(df[val_col], errors="coerce")
+    df = df.dropna(subset=[date_col, val_col])
+    return df.groupby(date_col, as_index=False)[val_col].sum().sort_values(date_col).reset_index(drop=True)
+
+
+def _features(dates, origin):
+    day = (dates - origin).dt.days.astype(float).values
+    dow = dates.dt.dayofweek.values
+    return np.column_stack([day, np.sin(2 * np.pi * dow / 7.0), np.cos(2 * np.pi * dow / 7.0)])
 
 
 def forecast_egg_production(records, horizon_days=7):
-    """
-    Uses Ridge Regression with time-index & day-of-week cyclical features
-    to forecast daily egg production transparently.
-    """
-    if not records or len(records) < 3:
-        return {
-            "error": "Insufficient historical data. At least 3 daily records are required for regression modeling."
-        }
+    """Ridge regression on calendar-day trend + weekly seasonality.
 
-    df = pd.DataFrame(records)
-    df["production_date"] = pd.to_datetime(df["production_date"])
-    df = df.sort_values("production_date").reset_index(drop=True)
-    df["day_index"] = np.arange(len(df))
-    df["dow_sin"] = np.sin(2 * np.pi * df["production_date"].dt.dayofweek / 7.0)
-    df["dow_cos"] = np.cos(2 * np.pi * df["production_date"].dt.dayofweek / 7.0)
+    Uses the real calendar gap between records (not row position), so missing days do not distort the trend.
+    """
+    df = _daily(records, "production_date", "eggs_collected")
+    if len(df) < MIN_FORECAST_RECORDS:
+        return {"error": f"Insufficient historical data. At least {MIN_FORECAST_RECORDS} days of egg records are needed "
+                         f"(you have {len(df)}). Add more daily egg production records and try again."}
 
-    X = df[["day_index", "dow_sin", "dow_cos"]].values
+    origin = df["production_date"].iloc[0]
+    X = _features(df["production_date"], origin)
     y = df["eggs_collected"].astype(float).values
 
-    # Ridge regression prevents overfitting on short farm time series
-    model = Ridge(alpha=1.5)
-    model.fit(X, y)
+    model = Ridge(alpha=1.5).fit(X, y)
+    fitted = model.predict(X)
+    resid_std = float(np.std(y - fitted)) if len(y) > 3 else 0.0
+
+    # Honest accuracy check: train on the earlier ~75% of days, test on the latest ~25%
+    metrics = {"records_used": int(len(df)), "backtest_mae": None, "backtest_mape_pct": None}
+    if len(df) >= 10:
+        cut = int(len(df) * 0.75)
+        m2 = Ridge(alpha=1.5).fit(X[:cut], y[:cut])
+        pred_test = m2.predict(X[cut:])
+        mae = float(np.mean(np.abs(pred_test - y[cut:])))
+        metrics["backtest_mae"] = round(mae, 1)
+        nz = y[cut:] > 0
+        if nz.any():
+            metrics["backtest_mape_pct"] = round(float(np.mean(np.abs(pred_test[nz] - y[cut:][nz]) / y[cut:][nz]) * 100), 1)
+
+    n = len(df)
+    confidence = "Low" if n < 7 else ("Moderate" if n < 21 else "Higher")
+    warnings = []
+    if n < 7:
+        warnings.append(f"Only {n} days of data: the weekly pattern cannot be learned reliably, so treat this as a rough trend line.")
+    if n < 21:
+        warnings.append("Fewer than 3 weeks of records: accuracy improves as you log more days.")
+    if len(df) >= 10 and metrics["backtest_mape_pct"] is not None:
+        warnings.append(f"On the most recent held-out days the model was off by about {metrics['backtest_mape_pct']}% on average.")
 
     last_date = df["production_date"].iloc[-1]
-    last_idx = df["day_index"].iloc[-1]
-
-    future_rows = []
-    for i in range(1, horizon_days + 1):
-        f_date = last_date + timedelta(days=i)
-        idx = last_idx + i
-        dow_sin = np.sin(2 * np.pi * f_date.dayofweek / 7.0)
-        dow_cos = np.cos(2 * np.pi * f_date.dayofweek / 7.0)
-        pred = float(model.predict([[idx, dow_sin, dow_cos]])[0])
-        pred = max(0, round(pred))
-        future_rows.append({
-            "date": f_date.strftime("%Y-%m-%d"),
-            "predicted_eggs": pred
+    future_dates = pd.Series([last_date + pd.Timedelta(days=i) for i in range(1, horizon_days + 1)])
+    preds = model.predict(_features(future_dates, origin))
+    forecast = []
+    for d, p in zip(future_dates, preds):
+        p = max(0.0, float(p))
+        forecast.append({
+            "date": d.strftime("%Y-%m-%d"),
+            "predicted_eggs": int(round(p)),
+            "lower": int(round(max(0.0, p - 1.96 * resid_std))),
+            "upper": int(round(p + 1.96 * resid_std)),
         })
 
-    slope = float(model.coef_[0])
     avg_hist = float(np.mean(y))
-    avg_pred = float(np.mean([r["predicted_eggs"] for r in future_rows]))
-    pct_change = ((avg_pred - avg_hist) / avg_hist * 100) if avg_hist > 0 else 0
-
-    trend_desc = (
-        f"upward (+{pct_change:.1f}% vs. historical average)"
-        if pct_change > 1.5
-        else f"downward ({pct_change:.1f}% vs. historical average)"
-        if pct_change < -1.5
-        else f"stable ({pct_change:+.1f}% vs. historical average)"
-    )
-
+    avg_pred = float(np.mean([r["predicted_eggs"] for r in forecast]))
+    pct = ((avg_pred - avg_hist) / avg_hist * 100) if avg_hist > 0 else 0.0
+    trend = "upward" if pct > 1.5 else "downward" if pct < -1.5 else "stable"
     explanation = (
-        f"Based on {len(df)} historical daily records (average {round(avg_hist):,} eggs/day), "
-        f"the Ridge Regression model projects a {trend_desc} trajectory over the next {horizon_days} days, "
-        f"averaging {round(avg_pred):,} eggs/day. Note: Statistical forecasts assume consistent flock size, "
-        f"nutrition, and ambient shed conditions."
+        f"Fitted on {n} daily records (average {round(avg_hist):,} eggs/day). The model projects a {trend} outlook "
+        f"({pct:+.1f}% vs the historical average), averaging about {round(avg_pred):,} eggs/day over the next "
+        f"{horizon_days} days. The shaded range is an approximate 95% band from past fit errors. "
+        f"Forecasts assume stable flock size, feed and shed conditions; sudden events (heat, disease, culling) are not predicted."
     )
-
     return {
-        "model": "Ridge Regression (Time-Trend + Weekly Seasonality)",
-        "historical": [
-            {"date": d.strftime("%Y-%m-%d"), "actual_eggs": int(e)}
-            for d, e in zip(df["production_date"], y)
-        ],
-        "forecast": future_rows,
+        "model": "Ridge Regression (calendar trend + weekly seasonality)",
+        "confidence": confidence,
+        "metrics": metrics,
+        "warnings": warnings,
+        "historical": [{"date": d.strftime("%Y-%m-%d"), "actual_eggs": int(e)} for d, e in zip(df["production_date"], y)],
+        "forecast": forecast,
         "summary": {
-            "total_predicted": sum(r["predicted_eggs"] for r in future_rows),
-            "daily_average_predicted": round(avg_pred),
-            "slope_per_day": round(slope, 2),
-            "explanation": explanation
-        }
+            "total_predicted": int(sum(r["predicted_eggs"] for r in forecast)),
+            "daily_average_predicted": int(round(avg_pred)),
+            "daily_average_actual": int(round(avg_hist)),
+            "slope_per_day": round(float(model.coef_[0]), 2),
+            "explanation": explanation,
+        },
     }
 
 
 def detect_farm_anomalies(egg_records, feed_records, mortality_records):
-    """
-    Combines Scikit-learn Isolation Forest (multivariate outlier detection)
-    with statistical Z-score thresholds to flag unusual operational patterns.
-    Explicitly avoids medical/disease diagnosis claims.
-    """
-    alerts = []
+    """Isolation Forest (scikit-learn) combined with z-score screening, per metric.
 
-    def analyze_series(records, date_col, val_col, metric_name, direction="both"):
-        if len(records) < 5:
+    Flags: sudden egg drops, unusually high feed intake, unexpected mortality increases.
+    """
+    alerts, notes = [], []
+
+    def analyze(records, date_col, val_col, metric, direction):
+        df = _daily(records, date_col, val_col)
+        if len(df) < MIN_ANOMALY_RECORDS:
+            notes.append(f"{metric}: only {len(df)} day(s) of data (need at least {MIN_ANOMALY_RECORDS}) - not analysed.")
             return
-        df = pd.DataFrame(records)
-        df[date_col] = pd.to_datetime(df[date_col])
-        df = df.sort_values(date_col).reset_index(drop=True)
-        vals = df[val_col].astype(float).values.reshape(-1, 1)
+        vals = df[val_col].astype(float).values
+        mean, std = float(np.mean(vals)), float(np.std(vals))
+        if std == 0:
+            return
+        iso = IsolationForest(contamination=0.12, random_state=42).fit(vals.reshape(-1, 1))
+        flags = iso.predict(vals.reshape(-1, 1))  # -1 = outlier
 
-        iso = IsolationForest(contamination=0.12, random_state=42)
-        preds = iso.fit_predict(vals)  # -1 indicates anomaly
+        for i, flag in enumerate(flags):
+            val, z = float(vals[i]), (float(vals[i]) - mean) / std
+            wrong_way = (direction == "drop" and z > 0) or (direction == "spike" and z < 0)
+            if wrong_way:
+                continue
+            strong = abs(z) >= 2.0
+            moderate = flag == -1 and abs(z) >= 1.5
+            if not (strong or moderate):
+                continue
+            date = df[date_col].iloc[i].strftime("%Y-%m-%d")
+            sev = "High" if abs(z) >= 2.5 else "Medium"
+            pct = (val - mean) / mean * 100 if mean else 0.0
+            if metric == "Egg Production":
+                msg = (f"Unusual drop in egg collection on {date}: {int(val):,} eggs ({pct:.1f}% vs the {int(mean):,} average). "
+                       f"Suggested checks: shed temperature, water supply, lighting, feed access, or ask a veterinarian.")
+            elif metric == "Feed Consumption":
+                msg = (f"Unusually high feed use on {date}: {val:.1f} kg ({pct:+.1f}% vs the {mean:.1f} kg average). "
+                       f"Suggested checks: feeder calibration, spillage or pests, and weighing/recording errors.")
+            else:
+                msg = (f"Higher than usual bird mortality on {date}: {int(val)} birds (average {mean:.1f}/day). "
+                       f"Suggested actions: review ventilation, heat and biosecurity logs, and contact a licensed veterinarian.")
+            alerts.append({"date": date, "metric_type": metric, "observed_value": round(val, 2),
+                           "baseline_mean": round(mean, 2), "z_score": round(z, 2), "severity": sev, "summary": msg})
 
-        mean_val = float(np.mean(vals))
-        std_val = float(np.std(vals)) if np.std(vals) > 0 else 1.0
+    analyze(egg_records, "production_date", "eggs_collected", "Egg Production", "drop")
+    analyze(feed_records, "consumption_date", "quantity_kg", "Feed Consumption", "spike")
+    analyze(mortality_records, "mortality_date", "quantity", "Mortality", "spike")
 
-        for idx, flag in enumerate(preds):
-            val = float(vals[idx][0])
-            z_score = (val - mean_val) / std_val
-            date_str = df[date_col].iloc[idx].strftime("%Y-%m-%d")
-
-            if flag == -1 or abs(z_score) >= 2.0:
-                if direction == "drop" and z_score > -1.5:
-                    continue
-                if direction == "spike" and z_score < 1.5:
-                    continue
-
-                severity = "High" if abs(z_score) >= 2.5 else "Medium"
-                pct_diff = ((val - mean_val) / mean_val * 100) if mean_val else 0
-
-                if metric_name == "Egg Production":
-                    msg = (
-                        f"Unusual drop in egg collection on {date_str}: {int(val):,} eggs "
-                        f"({pct_diff:.1f}% vs. {int(mean_val):,} baseline). Recommended check: "
-                        f"inspect shed temperature, water line pressure, lighting schedule, or consult a veterinarian."
-                    )
-                elif metric_name == "Feed Consumption":
-                    msg = (
-                        f"Unusual feed intake spike on {date_str}: {val:.1f} kg "
-                        f"(+{pct_diff:.1f}% vs. {mean_val:.1f} kg baseline). Recommended check: "
-                        f"verify feeder calibration, check for feed spillage/rodents, or review weighing logs."
-                    )
-                else:
-                    msg = (
-                        f"Elevated bird mortality recorded on {date_str}: {int(val)} birds "
-                        f"(baseline average: {mean_val:.1f}/day). Recommended action: "
-                        f"review ventilation/biosecurity logs and contact a licensed veterinarian for clinical assessment."
-                    )
-
-                alerts.append({
-                    "date": date_str,
-                    "metric_type": metric_name,
-                    "observed_value": round(val, 2),
-                    "baseline_mean": round(mean_val, 2),
-                    "z_score": round(z_score, 2),
-                    "severity": severity,
-                    "summary": msg
-                })
-
-    analyze_series(egg_records, "production_date", "eggs_collected", "Egg Production", direction="drop")
-    analyze_series(feed_records, "consumption_date", "quantity_kg", "Feed Consumption", direction="spike")
-    analyze_series(mortality_records, "mortality_date", "quantity", "Mortality", direction="spike")
-
-    alerts.sort(key=lambda x: x["date"], reverse=True)
+    alerts.sort(key=lambda a: (a["date"], a["metric_type"]), reverse=True)
     return {
-        "model": "Isolation Forest + Modified Z-Score Statistical Screening",
-        "disclaimer": (
-            "Operational Decision-Support Notice: PoultryMind detects statistical deviations in farm telemetry. "
-            "Anomalies indicate unusual operational patterns and do NOT constitute a veterinary or medical disease diagnosis."
-        ),
+        "model": "Isolation Forest + z-score screening",
+        "disclaimer": ("Early-warning notice: PoultryMind highlights statistical deviations in your own records. "
+                       "An alert does NOT confirm disease or any specific cause; it is a prompt to inspect the farm and consult a veterinarian."),
         "anomaly_count": len(alerts),
-        "alerts": alerts
+        "alerts": alerts,
+        "notes": notes,
     }
