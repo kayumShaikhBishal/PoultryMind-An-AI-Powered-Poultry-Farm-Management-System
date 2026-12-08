@@ -1,66 +1,67 @@
-// frontend/src/pages/FeedManagement.jsx
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
-import { Line } from 'react-chartjs-2';
+import CrudManager from '../components/CrudManager';
+import ReportChart from '../components/ReportChart';
+import { Alert, Empty, PageHeader, Stat } from '../components/ui';
+import { today, money, num, errMsg } from '../utils/format';
 
 export default function FeedManagement() {
-  const [records, setRecords] = useState([]);
-  const [form, setForm] = useState({ consumption_date: new Date().toISOString().slice(0, 10), feed_type: 'Layer Mash Premium', quantity_kg: '', unit_cost: 0.52 });
+  const [key, setKey] = useState(0);
+  const [summary, setSummary] = useState(null);
+  const [stock, setStock] = useState([]);
+  const [error, setError] = useState('');
 
-  const load = () => api.get('/operations/feed').then((res) => setRecords(res.data));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api.get('/operations/feed/summary').then((r) => setSummary(r.data)).catch((e) => setError(errMsg(e)));
+    api.get('/operations/inventory').then((r) => setStock(r.data.filter((i) => i.category === 'Feed'))).catch(() => {});
+  }, [key]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    await api.post('/operations/feed', form);
-    setForm({ ...form, quantity_kg: '' });
-    load();
-  };
-
-  const ordered = [...records].reverse();
-
+  const fields = [
+    { name: 'consumption_date', label: 'Date', type: 'date', default: today },
+    { name: 'feed_type', label: 'Feed type', placeholder: 'e.g. Layer Mash Premium' },
+    { name: 'quantity_kg', label: 'Quantity (kg)', type: 'number', min: 0.01, step: 0.01 },
+    { name: 'unit_cost', label: 'Cost per kg ($)', type: 'number', min: 0, step: 0.01 },
+    {
+      name: 'inventory_id', label: 'Deduct from inventory (optional)', type: 'select', required: false,
+      options: [{ value: '', label: 'Do not deduct' }, ...stock.map((i) => ({ value: i.id, label: `${i.item_name} (${i.quantity} ${i.unit} left)` }))]
+    }
+  ];
+  const columns = [
+    { key: 'consumption_date', label: 'Date' },
+    { key: 'feed_type', label: 'Feed type' },
+    { key: 'quantity_kg', label: 'Quantity (kg)', render: (r) => num(r.quantity_kg) },
+    { key: 'unit_cost', label: 'Cost / kg', render: (r) => money(r.unit_cost) },
+    { key: 'total_cost', label: 'Feed cost', render: (r) => money(r.total_cost) }
+  ];
   return (
-    <div>
-      <h2 style={{ marginBottom: '1rem' }}>Feed Consumption Management</h2>
-      <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <div className="card-title">Log Daily Feed Usage</div>
-        <form onSubmit={handleSubmit} className="form-grid">
-          <input className="input" type="date" value={form.consumption_date} onChange={(e) => setForm({ ...form, consumption_date: e.target.value })} required />
-          <select value={form.feed_type} onChange={(e) => setForm({ ...form, feed_type: e.target.value })}>
-            <option>Layer Mash Premium</option>
-            <option>Grower Crumble</option>
-            <option>Starter Pellet</option>
-            <option>Calcium & Shell Supplement</option>
-          </select>
-          <input className="input" type="number" step="0.1" placeholder="Quantity (kg)" value={form.quantity_kg} onChange={(e) => setForm({ ...form, quantity_kg: e.target.value })} required />
-          <input className="input" type="number" step="0.01" placeholder="Cost per kg ($)" value={form.unit_cost} onChange={(e) => setForm({ ...form, unit_cost: e.target.value })} required />
-          <button className="btn" type="submit">Save Entry</button>
-        </form>
-      </div>
-
-      <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <div className="card-title">Feed Usage Trend (kg)</div>
-        <Line data={{
-          labels: ordered.map((r) => r.consumption_date),
-          datasets: [{ label: 'Daily Feed (kg)', data: ordered.map((r) => r.quantity_kg), borderColor: '#0284c7', tension: 0.25 }]
-        }} />
-      </div>
-
-      <div className="card">
-        <div className="card-title">Feed Consumption History</div>
-        <table>
-          <thead><tr><th>Date</th><th>Feed Type</th><th>Quantity (kg)</th><th>Unit Cost</th><th>Total Cost</th><th>Type</th></tr></thead>
-          <tbody>
-            {records.map((r) => (
-              <tr key={r.id}>
-                <td>{r.consumption_date}</td><td>{r.feed_type}</td><td>{r.quantity_kg} kg</td>
-                <td>${Number(r.unit_cost).toFixed(2)}</td><td><strong>${Number(r.total_cost).toFixed(2)}</strong></td>
-                <td>{r.is_sample ? <span className="badge badge-blue">Sample</span> : <span className="badge badge-green">Live</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+    <>
+      <PageHeader title="Feed Consumption" subtitle="Track feed types, quantities and cost. Costs shown here are the value of feed used." />
+      <Alert type="error">{error}</Alert>
+      {summary && (
+        <div className="grid-4">
+          <Stat label="Total feed used" value={`${num(summary.totals.total_kg)} kg`} />
+          <Stat label="Value of feed used" value={money(summary.totals.total_cost)} sub="quantity x cost per kg" />
+          <Stat label="Feed types" value={summary.byType.length} />
+        </div>
+      )}
+      <p className="note">Finance totals count feed once, through inventory purchases or expenses you enter. The cost on this page is for analysis only, so it is not added to expenses again.</p>
+      <CrudManager title="Feed Records" endpoint="/operations/feed" fields={fields} columns={columns} dateField
+        addLabel="Add feed record" onChange={() => setKey((k) => k + 1)} refreshKey={key} />
+      {summary && (
+        <div className="card" style={{ marginBottom: '1.25rem' }}>
+          <div className="card-title">Consumption by feed type</div>
+          {summary.byType.length === 0 ? <Empty>No feed records yet.</Empty> : (
+            <div className="table-wrap"><table>
+              <thead><tr><th>Feed type</th><th>Total (kg)</th><th>Total cost</th><th>Avg cost / kg</th><th>Records</th></tr></thead>
+              <tbody>{summary.byType.map((t) => (
+                <tr key={t.feed_type}><td>{t.feed_type}</td><td>{num(t.total_kg)}</td><td>{money(t.total_cost)}</td><td>{money(t.avg_cost_per_kg)}</td><td>{t.records}</td></tr>
+              ))}</tbody>
+            </table></div>
+          )}
+        </div>
+      )}
+      <ReportChart title="Consumption trend" url="/operations/feed/report" refreshKey={key} valueKey="total_kg" valueLabel="Feed used (kg)" color="#2f7fd1"
+        tableColumns={[{ key: 'total_kg', label: 'Feed (kg)', render: (r) => num(r.total_kg) }, { key: 'total_cost', label: 'Feed cost', render: (r) => money(r.total_cost) }]} />
+    </>
   );
 }

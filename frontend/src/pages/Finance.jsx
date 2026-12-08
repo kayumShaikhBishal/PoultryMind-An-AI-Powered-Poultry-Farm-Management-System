@@ -1,99 +1,87 @@
-// frontend/src/pages/Finance.jsx
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
-import { Doughnut } from 'react-chartjs-2';
-import { Chart as ChartJS, ArcElement } from 'chart.js';
-ChartJS.register(ArcElement);
+import CrudManager from '../components/CrudManager';
+import { Bar, Doughnut, baseOptions, doughnutOptions, COLORS } from '../components/charts';
+import { Alert, Empty, PageHeader, Stat, Tabs, Loading } from '../components/ui';
+import { today, money, errMsg } from '../utils/format';
 
 export default function Finance() {
-  const [data, setData] = useState({ expenses: [], revenue: [], byCategory: [] });
-  const [expForm, setExpForm] = useState({ expense_date: new Date().toISOString().slice(0, 10), category: 'Feed', description: '', amount: '' });
-  const [revForm, setRevForm] = useState({ sale_date: new Date().toISOString().slice(0, 10), source: 'Egg Sales', quantity_desc: '', amount: '' });
+  const [key, setKey] = useState(0);
+  const [summary, setSummary] = useState(null);
+  const [period, setPeriod] = useState('monthly');
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
 
-  const load = () => api.get('/finance').then((res) => setData(res.data));
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    api.get('/finance').then((r) => { setSummary(r.data); setError(''); }).catch((e) => setError(errMsg(e)));
+  }, [key]);
+  useEffect(() => {
+    api.get('/finance/report', { params: { period } }).then((r) => setReport(r.data)).catch(() => {});
+  }, [key, period]);
 
-  const addExpense = async (e) => {
-    e.preventDefault();
-    await api.post('/finance/expenses', expForm);
-    setExpForm({ ...expForm, description: '', amount: '' });
-    load();
+  const expFields = [
+    { name: 'expense_date', label: 'Date', type: 'date', default: today },
+    { name: 'category', label: 'Category', type: 'select', options: ['Feed', 'Medicine', 'Labor', 'Electricity', 'Equipment', 'Other'], default: 'Feed' },
+    { name: 'description', label: 'Description', placeholder: 'e.g. Weekly wages' },
+    { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: 0.01 }
+  ];
+  const revFields = [
+    { name: 'sale_date', label: 'Date', type: 'date', default: today },
+    { name: 'source', label: 'Source', type: 'select', options: ['Egg Sales', 'Bird Sales', 'Manure/Byproduct', 'Other'], default: 'Egg Sales' },
+    { name: 'quantity_desc', label: 'Details (optional)', required: false, placeholder: 'e.g. 450 trays' },
+    { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: 0.01 }
+  ];
+  const t = summary?.totals;
+  const trend = {
+    labels: (report?.rows || []).map((r) => r.period),
+    datasets: [
+      { label: 'Revenue', data: (report?.rows || []).map((r) => r.revenue), backgroundColor: '#1f9d55' },
+      { label: 'Expenses', data: (report?.rows || []).map((r) => r.expenses), backgroundColor: '#e5484d' },
+      { label: 'Profit', data: (report?.rows || []).map((r) => r.profit), backgroundColor: '#2f7fd1' }
+    ]
   };
-
-  const addRevenue = async (e) => {
-    e.preventDefault();
-    await api.post('/finance/revenue', revForm);
-    setRevForm({ ...revForm, quantity_desc: '', amount: '' });
-    load();
+  const cat = {
+    labels: (summary?.byCategory || []).map((c) => c.category),
+    datasets: [{ data: (summary?.byCategory || []).map((c) => c.total), backgroundColor: COLORS }]
   };
-
-  const totalExp = data.expenses.reduce((s, r) => s + Number(r.amount), 0);
-  const totalRev = data.revenue.reduce((s, r) => s + Number(r.amount), 0);
 
   return (
-    <div>
-      <h2 style={{ marginBottom: '1rem' }}>Farm Expense & Financial Management</h2>
-
-      <div className="grid-4">
-        <div className="card"><div className="stat-label">Total Revenue</div><div className="stat-value" style={{ color: '#16a34a' }}>${totalRev.toFixed(2)}</div></div>
-        <div className="card"><div className="stat-label">Total Expenses</div><div className="stat-value" style={{ color: '#dc2626' }}>${totalExp.toFixed(2)}</div></div>
-        <div className="card"><div className="stat-label">Net Estimated Profit</div><div className="stat-value">${(totalRev - totalExp).toFixed(2)}</div></div>
-      </div>
-
+    <>
+      <PageHeader title="Expenses & Finance" subtitle="Record spending and sales; profit is calculated for you." />
+      <Alert type="error">{error}</Alert>
+      {t && (
+        <div className="grid-4">
+          <Stat label="Total revenue" value={money(t.revenue)} />
+          <Stat label="Total expenses" value={money(t.expenses)} />
+          <Stat label="Estimated profit" value={money(t.profit)} sub="revenue - expenses" tone={t.profit < 0 ? 'bad' : undefined} />
+        </div>
+      )}
+      <p className="note">Expenses and revenue are each counted once. Inventory purchases appear here as expenses; feed-use cost on the Feed page is not added again.</p>
+      <CrudManager title="Expense" endpoint="/finance/expenses" fields={expFields} dateField addLabel="Add expense"
+        onChange={() => setKey((k) => k + 1)}
+        columns={[{ key: 'expense_date', label: 'Date' }, { key: 'category', label: 'Category' }, { key: 'description', label: 'Description' }, { key: 'amount', label: 'Amount', render: (r) => money(r.amount) }]} />
+      <CrudManager title="Revenue" endpoint="/finance/revenue" fields={revFields} dateField addLabel="Add revenue"
+        onChange={() => setKey((k) => k + 1)}
+        columns={[{ key: 'sale_date', label: 'Date' }, { key: 'source', label: 'Source' }, { key: 'quantity_desc', label: 'Details' }, { key: 'amount', label: 'Amount', render: (r) => money(r.amount) }]} />
       <div className="grid-2">
         <div className="card">
-          <div className="card-title">Record Farm Expense</div>
-          <form onSubmit={addExpense} className="form-grid">
-            <input className="input" type="date" value={expForm.expense_date} onChange={(e) => setExpForm({ ...expForm, expense_date: e.target.value })} required />
-            <select value={expForm.category} onChange={(e) => setExpForm({ ...expForm, category: e.target.value })}>
-              <option>Feed</option><option>Medicine</option><option>Labor</option><option>Electricity</option><option>Equipment</option><option>Other</option>
-            </select>
-            <input className="input" placeholder="Description" value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} required />
-            <input className="input" type="number" step="0.01" placeholder="Amount ($)" value={expForm.amount} onChange={(e) => setExpForm({ ...expForm, amount: e.target.value })} required />
-            <button className="btn" type="submit">Add Expense</button>
-          </form>
+          <div className="card-title"><span>Revenue vs expenses</span>
+            <Tabs value={period} onChange={setPeriod} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }]} /></div>
+          {!report ? <Loading /> : report.rows.length === 0 ? <Empty>No financial data yet.</Empty> : <div className="chart-box"><Bar data={trend} options={baseOptions} /></div>}
+          {report && report.rows.length > 0 && (
+            <div className="table-wrap" style={{ marginTop: '1rem' }}><table>
+              <thead><tr><th>Period</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Margin</th></tr></thead>
+              <tbody>{[...report.rows].reverse().map((r) => (
+                <tr key={r.period}><td>{r.period}</td><td>{money(r.revenue)}</td><td>{money(r.expenses)}</td><td>{money(r.profit)}</td><td>{r.margin_pct === null ? '-' : `${r.margin_pct}%`}</td></tr>
+              ))}</tbody>
+            </table></div>
+          )}
         </div>
-
         <div className="card">
-          <div className="card-title">Record Farm Revenue / Sales</div>
-          <form onSubmit={addRevenue} className="form-grid">
-            <input className="input" type="date" value={revForm.sale_date} onChange={(e) => setRevForm({ ...revForm, sale_date: e.target.value })} required />
-            <select value={revForm.source} onChange={(e) => setRevForm({ ...revForm, source: e.target.value })}>
-              <option>Egg Sales</option><option>Bird Sales</option><option>Manure/Byproduct</option><option>Other</option>
-            </select>
-            <input className="input" placeholder="Quantity / Batch details" value={revForm.quantity_desc} onChange={(e) => setRevForm({ ...revForm, quantity_desc: e.target.value })} required />
-            <input className="input" type="number" step="0.01" placeholder="Amount ($)" value={revForm.amount} onChange={(e) => setRevForm({ ...revForm, amount: e.target.value })} required />
-            <button className="btn" type="submit">Add Revenue</button>
-          </form>
+          <div className="card-title">Expenses by category</div>
+          {!summary || summary.byCategory.length === 0 ? <Empty>No expenses yet.</Empty> : <div className="chart-box"><Doughnut data={cat} options={doughnutOptions} /></div>}
         </div>
       </div>
-
-      <div className="grid-2">
-        <div className="card">
-          <div className="card-title">Expense Breakdown by Category</div>
-          <div style={{ maxWidth: '300px', margin: '0 auto' }}>
-            <Doughnut data={{
-              labels: data.byCategory.map((c) => c.category),
-              datasets: [{ data: data.byCategory.map((c) => c.total), backgroundColor: ['#16a34a', '#0284c7', '#d97706', '#dc2626', '#7c3aed', '#64748b'] }]
-            }} />
-          </div>
-        </div>
-
-        <div className="card">
-          <div className="card-title">Recent Financial Ledger</div>
-          <table>
-            <thead><tr><th>Date</th><th>Type</th><th>Category / Source</th><th>Amount</th></tr></thead>
-            <tbody>
-              {data.expenses.slice(0, 5).map((e) => (
-                <tr key={`e-${e.id}`}><td>{e.expense_date}</td><td><span className="badge badge-red">Expense</span></td><td>{e.category}: {e.description}</td><td>-${Number(e.amount).toFixed(2)}</td></tr>
-              ))}
-              {data.revenue.slice(0, 5).map((r) => (
-                <tr key={`r-${r.id}`}><td>{r.sale_date}</td><td><span className="badge badge-green">Revenue</span></td><td>{r.source}: {r.quantity_desc}</td><td>+${Number(r.amount).toFixed(2)}</td></tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    </>
   );
 }
