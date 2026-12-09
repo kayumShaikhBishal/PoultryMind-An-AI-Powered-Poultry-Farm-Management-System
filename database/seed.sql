@@ -27,20 +27,20 @@ INSERT INTO egg_production (user_id, flock_id, production_date, eggs_collected, 
 
 -- 14 Days of Feed Consumption (includes a spike on day -2)
 INSERT INTO feed_consumption (user_id, consumption_date, feed_type, quantity_kg, unit_cost, is_sample) VALUES
-(1, DATE_SUB(CURDATE(), INTERVAL 13 DAY), 'Layer Mash Premium', 430.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 'Layer Mash Premium', 432.50, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 11 DAY), 'Layer Mash Premium', 435.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 'Layer Mash Premium', 431.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 9 DAY),  'Layer Mash Premium', 436.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 8 DAY),  'Layer Mash Premium', 438.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  'Layer Mash Premium', 434.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 6 DAY),  'Layer Mash Premium', 440.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  'Layer Mash Premium', 439.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 4 DAY),  'Layer Mash Premium', 442.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 3 DAY),  'Layer Mash Premium', 441.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Layer Mash Premium', 595.00, 0.52, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),  'Layer Mash Premium', 450.00, 0.52, 1),
-(1, CURDATE(),                            'Layer Mash Premium', 442.00, 0.52, 1);
+(1, DATE_SUB(CURDATE(), INTERVAL 13 DAY), 'Layer Mash Premium', 430.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 'Layer Mash Premium', 432.50, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 11 DAY), 'Layer Mash Premium', 435.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 'Layer Mash Premium', 431.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 9 DAY),  'Layer Mash Premium', 436.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 8 DAY),  'Layer Mash Premium', 438.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  'Layer Mash Premium', 434.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 6 DAY),  'Layer Mash Premium', 440.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 5 DAY),  'Layer Mash Premium', 439.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 4 DAY),  'Layer Mash Premium', 442.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 3 DAY),  'Layer Mash Premium', 441.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Layer Mash Premium', 595.00, 58.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 1 DAY),  'Layer Mash Premium', 450.00, 58.00, 1),
+(1, CURDATE(),                            'Layer Mash Premium', 442.00, 58.00, 1);
 
 -- Mortality Records (includes a spike on day -2)
 INSERT INTO mortality_records (user_id, mortality_date, bird_category, quantity, cause_note, is_sample) VALUES
@@ -53,23 +53,25 @@ INSERT INTO mortality_records (user_id, mortality_date, bird_category, quantity,
 
 -- Inventory (with low-stock items)
 INSERT INTO inventory (user_id, item_name, category, quantity, unit, reorder_threshold, purchase_price, purchase_date) VALUES
-(1, 'Layer Mash Premium (50kg Bags)', 'Feed', 2400.00, 'kg', 1000.00, 1248.00, DATE_SUB(CURDATE(), INTERVAL 5 DAY)),
-(1, 'Calcium & Shell Grit', 'Feed', 180.00, 'kg', 250.00, 95.00, DATE_SUB(CURDATE(), INTERVAL 12 DAY)),
-(1, 'Newcastle Disease Vaccine (Lasota)', 'Vaccine', 4.00, 'vials', 10.00, 60.00, DATE_SUB(CURDATE(), INTERVAL 20 DAY)),
-(1, 'Electrolyte & Vitamin Premix', 'Medicine', 18.00, 'packs', 15.00, 110.00, DATE_SUB(CURDATE(), INTERVAL 8 DAY)),
-(1, 'Virkon-S Broad Spectrum Disinfectant', 'Supplies', 6.00, 'liters', 10.00, 85.00, DATE_SUB(CURDATE(), INTERVAL 15 DAY));
+(1, 'Layer Mash Premium (50kg Bags)', 'Feed', 2400.00, 'kg', 1000.00, 139200.00, DATE_SUB(CURDATE(), INTERVAL 5 DAY)),
+(1, 'Calcium & Shell Grit', 'Feed', 180.00, 'kg', 250.00, 5760.00, DATE_SUB(CURDATE(), INTERVAL 12 DAY)),
+(1, 'Newcastle Disease Vaccine (Lasota)', 'Vaccine', 4.00, 'vials', 10.00, 1800.00, DATE_SUB(CURDATE(), INTERVAL 20 DAY)),
+(1, 'Electrolyte & Vitamin Premix', 'Medicine', 18.00, 'packs', 15.00, 4140.00, DATE_SUB(CURDATE(), INTERVAL 8 DAY)),
+(1, 'Virkon-S Broad Spectrum Disinfectant', 'Supplies', 6.00, 'liters', 10.00, 9300.00, DATE_SUB(CURDATE(), INTERVAL 15 DAY));
 
 -- Expenses & Revenue
 INSERT INTO expenses (user_id, expense_date, category, description, amount, is_sample) VALUES
-(1, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 'Feed', 'Bulk Layer Mash Delivery', 1850.00, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  'Labor', 'Weekly Farm Staff Wages', 420.00, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 4 DAY),  'Electricity', 'Shed Ventilation & Lighting Bill', 210.00, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Medicine', 'Electrolytes & Cooling Supplements', 145.00, 1);
+(1, DATE_SUB(CURDATE(), INTERVAL 10 DAY), 'Feed', 'Bulk Layer Mash Delivery', 203000.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 7 DAY),  'Labor', 'Weekly Farm Staff Wages', 18500.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 4 DAY),  'Electricity', 'Shed Ventilation & Lighting Bill', 21000.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 2 DAY),  'Medicine', 'Electrolytes & Cooling Supplements', 14500.00, 1);
 
 INSERT INTO revenue (user_id, sale_date, source, quantity_desc, amount, is_sample) VALUES
-(1, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 'Egg Sales', '450 Trays (13,500 eggs)', 1620.00, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'Egg Sales', '460 Trays (13,800 eggs)', 1656.00, 1),
-(1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'Egg Sales', '420 Trays (12,600 eggs)', 1512.00, 1);
+(1, DATE_SUB(CURDATE(), INTERVAL 9 DAY), 'Egg Sales', '450 Trays (13,500 eggs)', 171000.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 'Egg Sales', '460 Trays (13,800 eggs)', 177100.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 1 DAY), 'Egg Sales', '420 Trays (12,600 eggs)', 157500.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 7 DAY), 'Bird Sales', '60 spent hens', 27000.00, 1),
+(1, DATE_SUB(CURDATE(), INTERVAL 3 DAY), 'Manure/Byproduct', '35 bags poultry litter', 10500.00, 1);
 
 -- Biosecurity Tasks & Visitor Logs
 INSERT INTO biosecurity_tasks (user_id, task_title, category, due_date, status, completed_at) VALUES
@@ -84,14 +86,14 @@ INSERT INTO visitor_logs (user_id, visit_date, visitor_name, purpose, vehicle_pl
 
 -- Purchase history for the sample inventory (not linked to expenses, so sample finance totals are unchanged)
 INSERT INTO inventory_purchases (user_id, inventory_id, purchase_date, quantity, unit_price) VALUES
-(1, 1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 2400.00, 0.52),
-(1, 2, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 180.00, 0.53),
-(1, 3, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 4.00, 15.00),
-(1, 4, DATE_SUB(CURDATE(), INTERVAL 8 DAY), 18.00, 6.11),
-(1, 5, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 6.00, 14.17);
+(1, 1, DATE_SUB(CURDATE(), INTERVAL 5 DAY), 2400.00, 58.00),
+(1, 2, DATE_SUB(CURDATE(), INTERVAL 12 DAY), 180.00, 32.00),
+(1, 3, DATE_SUB(CURDATE(), INTERVAL 20 DAY), 4.00, 450.00),
+(1, 4, DATE_SUB(CURDATE(), INTERVAL 8 DAY), 18.00, 230.00),
+(1, 5, DATE_SUB(CURDATE(), INTERVAL 15 DAY), 6.00, 1550.00);
 
 -- Feed plans for the Feed Cost Optimization & Profit Simulation module
 INSERT INTO feed_plans (user_id, plan_name, feed_type, price_per_kg, daily_kg_per_100_birds, notes) VALUES
-(1, 'Plan A - Premium Layer Mash', 'Layer Mash Premium', 0.52, 11.00, 'Current feed, balanced layer ration'),
-(1, 'Plan B - Economy Layer Mix', 'Economy Layer Mix', 0.44, 11.50, 'Cheaper per kg, slightly higher intake'),
-(1, 'Plan C - High-Protein Layer', 'High-Protein Layer Feed', 0.61, 10.50, 'Costlier per kg, lower intake per bird');
+(1, 'Plan A - Premium Layer Mash', 'Layer Mash Premium', 58.00, 11.00, 'Current feed, balanced layer ration'),
+(1, 'Plan B - Economy Layer Mix', 'Economy Layer Mix', 49.00, 11.50, 'Cheaper per kg, slightly higher intake'),
+(1, 'Plan C - High-Protein Layer', 'High-Protein Layer Feed', 66.00, 10.50, 'Costlier per kg, lower intake per bird');
