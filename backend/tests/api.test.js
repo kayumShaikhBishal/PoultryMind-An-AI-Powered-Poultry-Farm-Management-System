@@ -251,6 +251,7 @@ describe('2. Dashboard uses real database values', () => {
     let d = (await call('GET', '/dashboard', U)).data;
     assert.equal(d.kpis.total_birds, 0); assert.equal(d.kpis.estimated_profit, 0);
     assert.deepEqual(d.activities, []);
+    assert.deepEqual(d.charts.revenueBySource, []);
     await call('POST', '/operations/flocks', U, { batch_name: 'F', bird_type: 'Layer', initial_count: 250, hatch_date: iso(-50) });
     await call('POST', '/operations/eggs', U, { production_date: iso(), eggs_collected: 200 });
     await call('POST', '/finance/revenue', U, { sale_date: iso(), source: 'Egg Sales', amount: 90 });
@@ -267,6 +268,10 @@ describe('2. Dashboard uses real database values', () => {
     const d = (await call('GET', '/dashboard', demo)).data;
     assert.ok(d.kpis.total_birds > 3000); assert.ok(d.charts.eggTrend.length >= 10);
     assert.ok(d.notifications.length > 0);
+    assert.ok(d.charts.expenseByCategory.length > 0);
+    assert.ok(d.charts.revenueBySource.some((r) => r.source === 'Egg Sales' && r.total > 0), 'revenue pie data');
+    assert.ok(d.activities.some((a) => /\(Tk [\d.]+\)/.test(a.text)), 'amounts are shown in Taka');
+    assert.ok(!d.activities.some((a) => a.text.includes('$')), 'no dollar signs');
   });
 });
 
