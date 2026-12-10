@@ -23,6 +23,7 @@ router.get('/', ah(async (req, res) => {
   const [feedTrend] = await db.query('SELECT * FROM (SELECT consumption_date, SUM(quantity_kg) AS quantity_kg FROM feed_consumption WHERE user_id = ? GROUP BY consumption_date ORDER BY consumption_date DESC LIMIT 14) t ORDER BY consumption_date ASC', [uid]);
   const [mortTrend] = await db.query('SELECT * FROM (SELECT mortality_date, SUM(quantity) AS quantity FROM mortality_records WHERE user_id = ? GROUP BY mortality_date ORDER BY mortality_date DESC LIMIT 14) t ORDER BY mortality_date ASC', [uid]);
   const [expenseByCategory] = await db.query('SELECT category, SUM(amount) AS total FROM expenses WHERE user_id = ? GROUP BY category', [uid]);
+  const [revenueBySource] = await db.query('SELECT source, SUM(amount) AS total FROM revenue WHERE user_id = ? GROUP BY source', [uid]);
 
   await db.query("UPDATE biosecurity_tasks SET status = 'Missed' WHERE user_id = ? AND status = 'Pending' AND due_date < CURDATE()", [uid]);
   const [missed] = await db.query("SELECT id, task_title, due_date FROM biosecurity_tasks WHERE user_id = ? AND status = 'Missed' ORDER BY due_date DESC LIMIT 5", [uid]);
@@ -33,8 +34,8 @@ router.get('/', ah(async (req, res) => {
     `(SELECT 'Egg production' AS type, CONCAT(eggs_collected, ' eggs collected') AS text, production_date AS date, id FROM egg_production WHERE user_id = ?)
      UNION ALL (SELECT 'Feed', CONCAT(quantity_kg, ' kg ', feed_type), consumption_date, id FROM feed_consumption WHERE user_id = ?)
      UNION ALL (SELECT 'Mortality', CONCAT(quantity, ' ', bird_category, ' birds'), mortality_date, id FROM mortality_records WHERE user_id = ?)
-     UNION ALL (SELECT 'Expense', CONCAT(description, ' ($', amount, ')'), expense_date, id FROM expenses WHERE user_id = ?)
-     UNION ALL (SELECT 'Revenue', CONCAT(source, ' ($', amount, ')'), sale_date, id FROM revenue WHERE user_id = ?)
+     UNION ALL (SELECT 'Expense', CONCAT(description, ' (Tk ', amount, ')'), expense_date, id FROM expenses WHERE user_id = ?)
+     UNION ALL (SELECT 'Revenue', CONCAT(source, ' (Tk ', amount, ')'), sale_date, id FROM revenue WHERE user_id = ?)
      UNION ALL (SELECT 'Visitor', CONCAT(visitor_name, ' - ', purpose), visit_date, id FROM visitor_logs WHERE user_id = ?)
      ORDER BY date DESC, id DESC LIMIT 8`, [uid, uid, uid, uid, uid, uid]);
 
@@ -63,7 +64,8 @@ router.get('/', ah(async (req, res) => {
       eggTrend: eggTrend.map((r) => ({ ...r, eggs_collected: Number(r.eggs_collected) })),
       feedTrend: feedTrend.map((r) => ({ ...r, quantity_kg: Number(r.quantity_kg) })),
       mortalityTrend: mortTrend.map((r) => ({ ...r, quantity: Number(r.quantity) })),
-      expenseByCategory: expenseByCategory.map((r) => ({ category: r.category, total: Number(r.total) }))
+      expenseByCategory: expenseByCategory.map((r) => ({ category: r.category, total: Number(r.total) })),
+      revenueBySource: revenueBySource.map((r) => ({ source: r.source, total: Number(r.total) }))
     },
     activities,
     notifications
