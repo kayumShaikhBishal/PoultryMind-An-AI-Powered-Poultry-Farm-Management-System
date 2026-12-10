@@ -1,5 +1,5 @@
 export const money = (n) =>
-  '$' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  'Tk ' + Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const num = (n) => Number(n || 0).toLocaleString();
 
 // Today's date in the user's local time zone (YYYY-MM-DD)

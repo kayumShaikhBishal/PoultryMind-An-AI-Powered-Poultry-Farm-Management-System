@@ -7,11 +7,11 @@ test('feed simulation formulas', () => {
   const r = simulate(plan, p);
   expect(r.dailyKg).toBeCloseTo(110);          // 11 x 1000 / 100
   expect(r.totalKg).toBeCloseTo(1100);         // x 10 days
-  expect(r.feedCost).toBeCloseTo(550);         // x $0.50
+  expect(r.feedCost).toBeCloseTo(550);         // x Tk 0.50
   expect(r.otherCost).toBeCloseTo(50);         // 5 x 10
   expect(r.totalCost).toBeCloseTo(600);
   expect(r.eggs).toBeCloseTo(8000);            // 1000 x 80% x 10
-  expect(r.revenue).toBeCloseTo(800);          // x $0.10
+  expect(r.revenue).toBeCloseTo(800);          // x Tk 0.10
   expect(r.profit).toBeCloseTo(200);
   expect(r.costPerEgg).toBeCloseTo(0.075);
   expect(r.marginPct).toBeCloseTo(25);

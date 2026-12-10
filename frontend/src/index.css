@@ -189,6 +189,7 @@ a { color: var(--meadow-dark); }
 /* ---------- Cards, stats ---------- */
 .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.35rem; box-shadow: 0 12px 30px -20px var(--shadow); transition: background-color .3s, border-color .3s; }
 .card-title { font-size: 1.08rem; font-weight: 650; letter-spacing: -0.005em; margin-bottom: 1rem; display: flex; align-items: center; justify-content: flex-start; gap: 0.7rem; flex-wrap: wrap; }
 .card-title::before { content: ''; flex: none; width: 5px; height: 20px; border-radius: 3px; background: linear-gradient(180deg, #3ddc84, #0f9488); }

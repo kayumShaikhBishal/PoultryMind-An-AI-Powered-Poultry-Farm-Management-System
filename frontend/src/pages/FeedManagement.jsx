@@ -20,7 +20,7 @@ export default function FeedManagement() {
     { name: 'consumption_date', label: 'Date', type: 'date', default: today },
     { name: 'feed_type', label: 'Feed type', placeholder: 'e.g. Layer Mash Premium' },
     { name: 'quantity_kg', label: 'Quantity (kg)', type: 'number', min: 0.01, step: 0.01 },
-    { name: 'unit_cost', label: 'Cost per kg ($)', type: 'number', min: 0, step: 0.01 },
+    { name: 'unit_cost', label: 'Cost per kg (Tk)', type: 'number', min: 0, step: 0.01 },
     {
       name: 'inventory_id', label: 'Deduct from inventory (optional)', type: 'select', required: false,
       options: [{ value: '', label: 'Do not deduct' }, ...stock.map((i) => ({ value: i.id, label: `${i.item_name} (${i.quantity} ${i.unit} left)` }))]
