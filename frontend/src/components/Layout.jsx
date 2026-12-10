@@ -5,7 +5,7 @@ import api from '../api/axios';
 import { LogoMark } from './Art';
 import ThemeToggle from './ThemeToggle';
 import {
-  LayoutDashboard, Egg, Wheat, AlertTriangle, Package, DollarSign, Bird,
+  LayoutDashboard, Egg, Wheat, AlertTriangle, Package, Wallet, Bird,
   TrendingUp, ShieldAlert, Calculator, ShieldCheck, LogOut, Bell, UserCircle, Menu
 } from 'lucide-react';
 
@@ -36,7 +36,7 @@ export default function Layout() {
           {link('/feed', Wheat, 'Feed Consumption', '#8ec5ff')}
           {link('/mortality', AlertTriangle, 'Mortality', '#ff9aa5')}
           {link('/inventory', Package, 'Inventory', '#ffb37a')}
-          {link('/finance', DollarSign, 'Expenses & Finance', '#5eead4')}
+          {link('/finance', Wallet, 'Expenses & Finance', '#5eead4')}
           <div className="nav-section">AI & Smart Modules</div>
           {link('/ai-forecast', TrendingUp, 'AI Egg Forecasting', '#c4b5fd')}
           {link('/ai-anomalies', ShieldAlert, 'AI Anomaly Detection', '#fda4cf')}

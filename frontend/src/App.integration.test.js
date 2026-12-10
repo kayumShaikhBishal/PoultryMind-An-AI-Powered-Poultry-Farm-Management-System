@@ -88,6 +88,23 @@ test('demo dashboard shows real figures, notifications and activity', async () =
   expect(screen.getByText('Notifications & alerts')).toBeInTheDocument();
   expect((await screen.findAllByText(/Low stock|Missed task|AI alert/, {}, T)).length).toBeGreaterThan(0);
   expect(screen.getAllByTestId('chart-line').length).toBeGreaterThan(0);
+  // money is shown in Taka, with both the expense and the revenue pie charts
+  expect(screen.getByText('Expenses by category')).toBeInTheDocument();
+  expect(screen.getByText('Revenue by source')).toBeInTheDocument();
+  expect(screen.getAllByTestId('chart-doughnut')).toHaveLength(2);
+  expect(screen.getAllByText(/^Tk /).length).toBeGreaterThan(0);
+  expect(document.body.textContent).not.toMatch(/\$\s?\d/);
+});
+
+test('finance page: amounts are in Taka and shows expense and revenue pie charts', async () => {
+  await signInDemo();
+  await go('Expenses & Finance');
+  expect(await screen.findByText('Revenue by source', {}, T)).toBeInTheDocument();
+  expect(screen.getByText('Expenses by category')).toBeInTheDocument();
+  expect(await screen.findAllByTestId('chart-doughnut', {}, T)).toHaveLength(2); // charts appear once the data has loaded
+  expect(screen.getAllByLabelText('Amount (Tk)')).toHaveLength(2); // expense and revenue forms
+  expect((await screen.findAllByText(/^Tk /, {}, T)).length).toBeGreaterThan(3);
+  expect(document.body.textContent).not.toMatch(/\$\s?\d/);
 });
 
 test('egg production: add, edit and delete a record through the form', async () => {
@@ -159,8 +176,8 @@ test('inventory: add an item, see the low-stock flag, restock it, then delete it
   await userEvent.type(screen.getByLabelText('Unit'), 'kg');
   await userEvent.clear(screen.getByLabelText('Low-stock threshold'));
   await userEvent.type(screen.getByLabelText('Low-stock threshold'), '5');
-  await userEvent.clear(screen.getByLabelText('Total purchase price ($)'));
-  await userEvent.type(screen.getByLabelText('Total purchase price ($)'), '10');
+  await userEvent.clear(screen.getByLabelText('Total purchase price (Tk)'));
+  await userEvent.type(screen.getByLabelText('Total purchase price (Tk)'), '10');
   await userEvent.click(screen.getByRole('button', { name: 'Add item' }));
   expect(await screen.findByText('Record added.', {}, T)).toBeInTheDocument();
 
@@ -168,7 +185,7 @@ test('inventory: add an item, see the low-stock flag, restock it, then delete it
   expect(within(await rowOf()).getByText('Low stock')).toBeInTheDocument();
   await userEvent.click(within(await rowOf()).getByRole('button', { name: 'Restock' }));
   await userEvent.type(await screen.findByLabelText(/Quantity added/), '20');
-  await userEvent.type(screen.getByLabelText('Total price ($)'), '8');
+  await userEvent.type(screen.getByLabelText('Total price (Tk)'), '8');
   await userEvent.click(screen.getByRole('button', { name: 'Confirm restock' }));
   expect(await screen.findByText(/Restocked\. New stock: 22/, {}, T)).toBeInTheDocument();
   await waitFor(async () => expect(within(await rowOf()).getByText('OK')).toBeInTheDocument(), T);
@@ -232,8 +249,8 @@ test('feed simulator: compares plans live, shows formulas and the cheapest-is-no
   expect(screen.getByText(/cheapest feed is not automatically the best/)).toBeInTheDocument();
   expect(screen.getByText(/Total cost = feed cost \+ other costs/)).toBeInTheDocument();
   const before = screen.getAllByRole('row').map((r) => r.textContent).join('|');
-  await userEvent.clear(screen.getByLabelText('Selling price per egg ($)'));
-  await userEvent.type(screen.getByLabelText('Selling price per egg ($)'), '0.01');
+  await userEvent.clear(screen.getByLabelText('Selling price per egg (Tk)'));
+  await userEvent.type(screen.getByLabelText('Selling price per egg (Tk)'), '1');
   await waitFor(() => expect(screen.getAllByRole('row').map((r) => r.textContent).join('|')).not.toEqual(before));
 });
 

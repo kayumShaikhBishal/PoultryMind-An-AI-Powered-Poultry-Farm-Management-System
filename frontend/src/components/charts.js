@@ -61,15 +61,26 @@ export const barGradient = (hex) => (context) => {
 };
 
 export const COLORS = ['#22c55e', '#f5b82e', '#3b82f6', '#f43f5e', '#14b8a6', '#8b5cf6', '#fb923c'];
+export const REVENUE_COLORS = ['#14b8a6', '#22c55e', '#3b82f6', '#8b5cf6', '#f5b82e', '#f43f5e'];
+const tk = (n) => `Tk ${Number(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const baseOptions = {
   responsive: true,
   maintainAspectRatio: false,
   plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } },
   scales: { x: { grid: { display: false } }, y: { beginAtZero: true, border: { display: false } } }
 };
+// Doughnut charts show amounts of money, so tooltips read "Tk 12,500.00"
 export const doughnutOptions = {
   responsive: true,
   maintainAspectRatio: false,
   cutout: '62%',
-  plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } } }
+  plugins: {
+    legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, padding: 16 } },
+    tooltip: { callbacks: { label: (c) => ` ${c.label}: ${tk(c.parsed)}` } }
+  }
+};
+// Bar/line charts of money (finance, feed simulator)
+export const moneyOptions = {
+  ...baseOptions,
+  plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: (c) => ` ${c.dataset.label}: ${tk(c.parsed.y)}` } } }
 };

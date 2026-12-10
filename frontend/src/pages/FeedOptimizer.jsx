@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../api/axios';
 import CrudManager from '../components/CrudManager';
-import { Bar, baseOptions } from '../components/charts';
+import { Bar, moneyOptions } from '../components/charts';
 import { Alert, Empty, PageHeader } from '../components/ui';
 import { simulate } from '../utils/simulate';
 import { money, num } from '../utils/format';
@@ -9,7 +9,7 @@ import { money, num } from '../utils/format';
 export default function FeedOptimizer() {
   const [plans, setPlans] = useState([]);
   const [key, setKey] = useState(0);
-  const [params, setParams] = useState({ birds: 4000, days: 30, layingRatePct: 85, eggPrice: 0.12, otherDailyCost: 0 });
+  const [params, setParams] = useState({ birds: 4000, days: 30, layingRatePct: 85, eggPrice: 12, otherDailyCost: 0 });
   const [rates, setRates] = useState({}); // optional per-plan laying-rate override
   const [off, setOff] = useState({});     // plans excluded from the comparison
 
@@ -41,7 +41,7 @@ export default function FeedOptimizer() {
   const fields = [
     { name: 'plan_name', label: 'Plan name', placeholder: 'e.g. Plan D - Local mix' },
     { name: 'feed_type', label: 'Feed type', placeholder: 'e.g. Local Layer Mix' },
-    { name: 'price_per_kg', label: 'Price per kg ($)', type: 'number', min: 0, step: 0.01 },
+    { name: 'price_per_kg', label: 'Price per kg (Tk)', type: 'number', min: 0, step: 0.01 },
     { name: 'daily_kg_per_100_birds', label: 'Daily feed per 100 birds (kg)', type: 'number', min: 0.01, step: 0.01, default: 11 },
     { name: 'notes', label: 'Notes (optional)', required: false }
   ];
@@ -59,8 +59,8 @@ export default function FeedOptimizer() {
           <div className="field"><label htmlFor="sim-birds">Number of birds</label><input id="sim-birds" className="input" type="number" min="0" value={params.birds} onChange={(e) => setP('birds', e.target.value)} /></div>
           <div className="field"><label htmlFor="sim-days">Days to project</label><input id="sim-days" className="input" type="number" min="1" value={params.days} onChange={(e) => setP('days', e.target.value)} /></div>
           <div className="field"><label htmlFor="sim-rate">Laying rate (% of birds per day)</label><input id="sim-rate" className="input" type="number" min="0" max="100" value={params.layingRatePct} onChange={(e) => setP('layingRatePct', e.target.value)} /></div>
-          <div className="field"><label htmlFor="sim-price">Selling price per egg ($)</label><input id="sim-price" className="input" type="number" min="0" step="0.01" value={params.eggPrice} onChange={(e) => setP('eggPrice', e.target.value)} /></div>
-          <div className="field"><label htmlFor="sim-other">Other daily costs ($: labor, power...)</label><input id="sim-other" className="input" type="number" min="0" step="0.01" value={params.otherDailyCost} onChange={(e) => setP('otherDailyCost', e.target.value)} /></div>
+          <div className="field"><label htmlFor="sim-price">Selling price per egg (Tk)</label><input id="sim-price" className="input" type="number" min="0" step="0.01" value={params.eggPrice} onChange={(e) => setP('eggPrice', e.target.value)} /></div>
+          <div className="field"><label htmlFor="sim-other">Other daily costs (Tk: labor, power...)</label><input id="sim-other" className="input" type="number" min="0" step="0.01" value={params.otherDailyCost} onChange={(e) => setP('otherDailyCost', e.target.value)} /></div>
         </div>
       </div>
 
@@ -90,7 +90,7 @@ export default function FeedOptimizer() {
             <p className="note">The laying rate box on each row is optional. Leave it blank to use the shared rate, or enter a different rate if you expect a feed to change production.</p>
           </div>
 
-          {results.length > 0 && <div className="card" style={{ marginBottom: '1.25rem' }}><div className="card-title">Cost, revenue and profit by plan</div><div className="chart-box"><Bar data={chart} options={baseOptions} /></div></div>}
+          {results.length > 0 && <div className="card" style={{ marginBottom: '1.25rem' }}><div className="card-title">Cost, revenue and profit by plan</div><div className="chart-box"><Bar data={chart} options={moneyOptions} /></div></div>}
 
           <Alert type="warning">The cheapest feed is not automatically the best choice. This tool compares cost and projected profit only. It cannot judge nutrition, bird health or whether a different feed changes egg production, so use the per-plan laying rate and your veterinarian's or nutritionist's advice.</Alert>
 

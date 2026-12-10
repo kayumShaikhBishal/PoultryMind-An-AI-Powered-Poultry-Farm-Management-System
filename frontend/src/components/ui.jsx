@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import {
-  LayoutDashboard, Egg, Wheat, AlertTriangle, Package, DollarSign, Bird, TrendingUp, ShieldAlert, Calculator, ShieldCheck, UserCircle
+  LayoutDashboard, Egg, Wheat, AlertTriangle, Package, Wallet, Bird, TrendingUp, ShieldAlert, Calculator, ShieldCheck, UserCircle
 } from 'lucide-react';
 import { EmptyArt } from './Art';
 
@@ -39,7 +39,7 @@ export const Tabs = ({ value, onChange, options }) => (
 
 const ROUTE_ICONS = {
   '/': [LayoutDashboard, 'green'], '/flocks': [Bird, 'amber'], '/eggs': [Egg, 'yolk'], '/feed': [Wheat, 'blue'], '/mortality': [AlertTriangle, 'red'],
-  '/inventory': [Package, 'amber'], '/finance': [DollarSign, 'teal'], '/ai-forecast': [TrendingUp, 'purple'], '/ai-anomalies': [ShieldAlert, 'pink'],
+  '/inventory': [Package, 'amber'], '/finance': [Wallet, 'teal'], '/ai-forecast': [TrendingUp, 'purple'], '/ai-anomalies': [ShieldAlert, 'pink'],
   '/feed-optimizer': [Calculator, 'pink'], '/biosecurity': [ShieldCheck, 'green'], '/profile': [UserCircle, 'blue']
 };
 

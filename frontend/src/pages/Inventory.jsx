@@ -20,7 +20,7 @@ export default function Inventory() {
     { name: 'quantity', label: 'Stock quantity', type: 'number', min: 0, step: 0.01 },
     { name: 'unit', label: 'Unit', placeholder: 'kg, vials, liters...' },
     { name: 'reorder_threshold', label: 'Low-stock threshold', type: 'number', min: 0, step: 0.01, default: 10 },
-    { name: 'purchase_price', label: 'Total purchase price ($)', type: 'number', min: 0, step: 0.01, default: 0, createOnly: true },
+    { name: 'purchase_price', label: 'Total purchase price (Tk)', type: 'number', min: 0, step: 0.01, default: 0, createOnly: true },
     { name: 'purchase_date', label: 'Purchase date', type: 'date', default: today, createOnly: true },
     { name: 'record_expense', label: 'Also record as an expense', type: 'checkbox', default: true, createOnly: true }
   ];
@@ -52,7 +52,7 @@ export default function Inventory() {
           <div className="form-grid">
             <div className="field"><label htmlFor="rs-qty">Quantity added ({restock.item.unit})</label>
               <input id="rs-qty" className="input" type="number" min="0.01" step="0.01" required value={restock.form.quantity} onChange={(e) => setF('quantity', e.target.value)} /></div>
-            <div className="field"><label htmlFor="rs-price">Total price ($)</label>
+            <div className="field"><label htmlFor="rs-price">Total price (Tk)</label>
               <input id="rs-price" className="input" type="number" min="0" step="0.01" required value={restock.form.total_price} onChange={(e) => setF('total_price', e.target.value)} /></div>
             <div className="field"><label htmlFor="rs-date">Purchase date</label>
               <input id="rs-date" className="input" type="date" required value={restock.form.purchase_date} onChange={(e) => setF('purchase_date', e.target.value)} /></div>

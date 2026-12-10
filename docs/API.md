@@ -21,7 +21,9 @@ Example: `POST /auth/login {"email":"demo@poultrymind.edu","password":"Demo@1234
 `{"token":"<jwt>","user":{"id":1,"full_name":"...","email":"...","farm_name":"..."}}`
 
 ## Dashboard
-`GET /dashboard` -> `{ kpis, charts{eggTrend,feedTrend,mortalityTrend,expenseByCategory}, activities[], notifications[] }`
+`GET /dashboard` -> `{ kpis, charts{eggTrend,feedTrend,mortalityTrend,expenseByCategory,revenueBySource}, activities[], notifications[] }`
+
+All amounts are in Bangladeshi Taka (Tk).
 
 ## Farm operations (`/operations`)
 | Resource | Endpoints |

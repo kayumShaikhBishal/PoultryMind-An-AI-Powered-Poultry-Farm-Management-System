@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
 import CrudManager from '../components/CrudManager';
-import { Bar, Doughnut, baseOptions, doughnutOptions, COLORS } from '../components/charts';
+import { Bar, Doughnut, moneyOptions, doughnutOptions, COLORS, REVENUE_COLORS } from '../components/charts';
 import { Alert, Empty, PageHeader, Stat, Tabs, Loading } from '../components/ui';
 import { today, money, errMsg } from '../utils/format';
 
@@ -23,13 +23,13 @@ export default function Finance() {
     { name: 'expense_date', label: 'Date', type: 'date', default: today },
     { name: 'category', label: 'Category', type: 'select', options: ['Feed', 'Medicine', 'Labor', 'Electricity', 'Equipment', 'Other'], default: 'Feed' },
     { name: 'description', label: 'Description', placeholder: 'e.g. Weekly wages' },
-    { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: 0.01 }
+    { name: 'amount', label: 'Amount (Tk)', type: 'number', min: 0, step: 0.01 }
   ];
   const revFields = [
     { name: 'sale_date', label: 'Date', type: 'date', default: today },
     { name: 'source', label: 'Source', type: 'select', options: ['Egg Sales', 'Bird Sales', 'Manure/Byproduct', 'Other'], default: 'Egg Sales' },
     { name: 'quantity_desc', label: 'Details (optional)', required: false, placeholder: 'e.g. 450 trays' },
-    { name: 'amount', label: 'Amount ($)', type: 'number', min: 0, step: 0.01 }
+    { name: 'amount', label: 'Amount (Tk)', type: 'number', min: 0, step: 0.01 }
   ];
   const t = summary?.totals;
   const trend = {
@@ -39,6 +39,10 @@ export default function Finance() {
       { label: 'Expenses', data: (report?.rows || []).map((r) => r.expenses), backgroundColor: '#e5484d' },
       { label: 'Profit', data: (report?.rows || []).map((r) => r.profit), backgroundColor: '#2f7fd1' }
     ]
+  };
+  const rev = {
+    labels: (summary?.bySource || []).map((c) => c.source),
+    datasets: [{ data: (summary?.bySource || []).map((c) => c.total), backgroundColor: REVENUE_COLORS }]
   };
   const cat = {
     labels: (summary?.byCategory || []).map((c) => c.category),
@@ -63,11 +67,11 @@ export default function Finance() {
       <CrudManager title="Revenue" endpoint="/finance/revenue" fields={revFields} dateField addLabel="Add revenue"
         onChange={() => setKey((k) => k + 1)}
         columns={[{ key: 'sale_date', label: 'Date' }, { key: 'source', label: 'Source' }, { key: 'quantity_desc', label: 'Details' }, { key: 'amount', label: 'Amount', render: (r) => money(r.amount) }]} />
-      <div className="grid-2">
-        <div className="card">
+      <div className="card" style={{ marginBottom: '1.5rem' }}>
+        <div>
           <div className="card-title"><span>Revenue vs expenses</span>
             <Tabs value={period} onChange={setPeriod} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }]} /></div>
-          {!report ? <Loading /> : report.rows.length === 0 ? <Empty>No financial data yet.</Empty> : <div className="chart-box"><Bar data={trend} options={baseOptions} /></div>}
+          {!report ? <Loading /> : report.rows.length === 0 ? <Empty>No financial data yet.</Empty> : <div className="chart-box"><Bar data={trend} options={moneyOptions} /></div>}
           {report && report.rows.length > 0 && (
             <div className="table-wrap" style={{ marginTop: '1rem' }}><table>
               <thead><tr><th>Period</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Margin</th></tr></thead>
@@ -77,9 +81,16 @@ export default function Finance() {
             </table></div>
           )}
         </div>
+      </div>
+
+      <div className="grid-2">
         <div className="card">
           <div className="card-title">Expenses by category</div>
           {!summary || summary.byCategory.length === 0 ? <Empty>No expenses yet.</Empty> : <div className="chart-box"><Doughnut data={cat} options={doughnutOptions} /></div>}
+        </div>
+        <div className="card">
+          <div className="card-title">Revenue by source</div>
+          {!summary || summary.bySource.length === 0 ? <Empty>No revenue yet.</Empty> : <div className="chart-box"><Doughnut data={rev} options={doughnutOptions} /></div>}
         </div>
       </div>
     </>
