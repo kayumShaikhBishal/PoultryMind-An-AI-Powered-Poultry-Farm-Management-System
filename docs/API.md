@@ -23,6 +23,8 @@ Example: `POST /auth/login {"email":"demo@poultrymind.edu","password":"Demo@1234
 ## Dashboard
 `GET /dashboard` -> `{ kpis, charts{eggTrend,feedTrend,mortalityTrend,expenseByCategory,revenueBySource}, activities[], notifications[] }`
 
+`eggTrend` rows also carry `damaged_eggs`, `source` (`Live`, `Sample` or `Mixed`) and `notes`, which the bar-chart tooltip shows.
+
 All amounts are in Bangladeshi Taka (Tk).
 
 ## Farm operations (`/operations`)

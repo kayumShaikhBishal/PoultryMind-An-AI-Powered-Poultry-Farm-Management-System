@@ -24,6 +24,7 @@ export default function Mortality() {
       <CrudManager title="Mortality Records" endpoint="/operations/mortality" fields={fields} columns={columns} dateField
         addLabel="Add mortality record" onChange={() => setKey((k) => k + 1)} />
       <ReportChart title="Mortality report" url="/operations/mortality/report" refreshKey={key} valueKey="total_deaths" valueLabel="Birds lost" color="#e5484d"
+        tooltipExtras={(r) => [{ label: 'Records', value: String(r.records) }]}
         tableColumns={[{ key: 'total_deaths', label: 'Birds lost' }, { key: 'records', label: 'Records' }]}>
         {(d) => (
           <div className="grid-4" style={{ marginTop: '1rem' }}>

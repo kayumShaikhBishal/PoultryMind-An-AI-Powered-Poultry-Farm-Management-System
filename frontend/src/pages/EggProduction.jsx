@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import CrudManager from '../components/CrudManager';
 import ReportChart from '../components/ReportChart';
+import { eggTooltipRows } from '../components/charts';
 import { PageHeader } from '../components/ui';
 import { today, num } from '../utils/format';
 
@@ -24,7 +25,8 @@ export default function EggProduction() {
       <PageHeader title="Egg Production" subtitle="Record daily collections, then review daily, weekly and monthly trends." />
       <CrudManager title="Egg Production Records" endpoint="/operations/eggs" fields={fields} columns={columns} dateField
         addLabel="Add production record" onChange={() => setKey((k) => k + 1)} />
-      <ReportChart title="Production report" url="/operations/eggs/report" refreshKey={key} valueKey="total_eggs" valueLabel="Eggs collected" chart="line"
+      <ReportChart title="Production report" url="/operations/eggs/report" refreshKey={key} valueKey="total_eggs" valueLabel="Eggs Collected" color="#16a34a"
+        tooltipExtras={(r, period) => eggTooltipRows(r, period === 'daily')}
         tableColumns={[
           { key: 'total_eggs', label: 'Total eggs', render: (r) => num(r.total_eggs) },
           { key: 'damaged_eggs', label: 'Damaged' },

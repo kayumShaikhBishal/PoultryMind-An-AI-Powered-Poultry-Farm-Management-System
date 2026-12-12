@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../api/axios';
 import CrudManager from '../components/CrudManager';
-import { Bar, baseOptions } from '../components/charts';
+import { Bar } from '../components/charts';
 import { Alert, Empty, PageHeader, Stat } from '../components/ui';
 import { today, errMsg } from '../utils/format';
 
@@ -81,7 +81,7 @@ export default function Biosecurity() {
       <div className="grid-2">
         <div className="card">
           <div className="card-title">Compliance by category</div>
-          {!report || report.byCategory.length === 0 ? <Empty>No tasks yet.</Empty> : <div className="chart-box"><Bar data={bycat} options={{ ...baseOptions, scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } } }} /></div>}
+          {!report || report.byCategory.length === 0 ? <Empty>No tasks yet.</Empty> : <div className="chart-box"><Bar data={bycat} options={{ scales: { x: { stacked: true }, y: { stacked: true, ticks: { precision: 0 } } } }} /></div>}
         </div>
         <div className="card">
           <div className="card-title">Compliance history by month</div>

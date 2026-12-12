@@ -87,7 +87,8 @@ test('demo dashboard shows real figures, notifications and activity', async () =
   expect(await screen.findByText('Estimated profit', {}, T)).toBeInTheDocument();
   expect(screen.getByText('Notifications & alerts')).toBeInTheDocument();
   expect((await screen.findAllByText(/Low stock|Missed task|AI alert/, {}, T)).length).toBeGreaterThan(0);
-  expect(screen.getAllByTestId('chart-line').length).toBeGreaterThan(0);
+  // egg, feed and mortality trends are all bar charts now
+  expect(screen.getAllByTestId('chart-bar').length).toBeGreaterThanOrEqual(3);
   // money is shown in Taka, with both the expense and the revenue pie charts
   expect(screen.getByText('Expenses by category')).toBeInTheDocument();
   expect(screen.getByText('Revenue by source')).toBeInTheDocument();

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
 import { errMsg } from '../utils/format';
-import { Line, Bar, baseOptions, gradientFill, barGradient } from './charts';
+import { Line, Bar, baseOptions, gradientFill } from './charts';
 import { Alert, Loading, Empty, Tabs } from './ui';
 
 const PERIODS = [
@@ -11,7 +11,7 @@ const PERIODS = [
 ];
 
 /** Period report (table + chart) for any /report endpoint returning { period, rows }. */
-export default function ReportChart({ title, url, periods = PERIODS, valueKey, valueLabel, tableColumns, chart = 'bar', color = '#16a34a', refreshKey, children }) {
+export default function ReportChart({ title, url, periods = PERIODS, valueKey, valueLabel, tableColumns, chart = 'bar', color = '#16a34a', tooltipExtras, refreshKey, children }) {
   const [period, setPeriod] = useState(periods[0].value);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
@@ -26,10 +26,16 @@ export default function ReportChart({ title, url, periods = PERIODS, valueKey, v
   }, [url, period, refreshKey]);
 
   const rows = (data?.rows || []).slice(-31);
-  const chartData = {
-    labels: rows.map((r) => r.period),
-    datasets: [{ label: valueLabel, data: rows.map((r) => r[valueKey]), backgroundColor: chart === 'line' ? gradientFill(color) : barGradient(color), borderColor: color, fill: chart === 'line', tension: 0.35 }]
-  };
+  const labels = rows.map((r) => r.period);
+  const values = rows.map((r) => r[valueKey]);
+  const chartData = chart === 'line'
+    ? { labels, datasets: [{ label: valueLabel, data: values, backgroundColor: gradientFill(color), borderColor: color, fill: true, tension: 0.35 }] }
+    // Bar charts: a plain hex colour is all the shared Bar component needs (gradient, rounded tops, glass tooltip)
+    : { labels, datasets: [{
+        label: valueLabel, data: values, backgroundColor: color,
+        pmTitlePrefix: period === 'weekly' ? 'Week of ' : '',
+        pmExtras: tooltipExtras ? rows.map((r) => tooltipExtras(r, period)) : undefined
+      }] };
   const Chart = chart === 'line' ? Line : Bar;
 
   return (
@@ -38,7 +44,7 @@ export default function ReportChart({ title, url, periods = PERIODS, valueKey, v
       <Alert type="error">{error}</Alert>
       {!data && !error ? <Loading /> : data && rows.length === 0 ? <Empty>No data for this report yet.</Empty> : data && (
         <>
-          <div className="chart-box"><Chart data={chartData} options={baseOptions} /></div>
+          <div className="chart-box tall"><Chart data={chartData} options={chart === 'line' ? baseOptions : undefined} /></div>
           <div className="table-wrap" style={{ marginTop: '1rem' }}>
             <table>
               <thead><tr><th>Period</th>{tableColumns.map((c) => <th key={c.key}>{c.label}</th>)}</tr></thead>

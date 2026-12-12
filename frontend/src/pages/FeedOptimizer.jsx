@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import api from '../api/axios';
 import CrudManager from '../components/CrudManager';
-import { Bar, moneyOptions } from '../components/charts';
+import { Bar } from '../components/charts';
 import { Alert, Empty, PageHeader } from '../components/ui';
 import { simulate } from '../utils/simulate';
 import { money, num } from '../utils/format';
@@ -32,9 +32,9 @@ export default function FeedOptimizer() {
   const chart = {
     labels: results.map((x) => x.plan.plan_name),
     datasets: [
-      { label: 'Total cost', data: results.map((x) => Number(x.r.totalCost.toFixed(2))), backgroundColor: '#e5484d' },
-      { label: 'Revenue', data: results.map((x) => Number(x.r.revenue.toFixed(2))), backgroundColor: '#1f9d55' },
-      { label: 'Profit', data: results.map((x) => Number(x.r.profit.toFixed(2))), backgroundColor: '#2f7fd1' }
+      { label: 'Total cost', data: results.map((x) => Number(x.r.totalCost.toFixed(2))), backgroundColor: '#e5484d', pmFormat: 'money' },
+      { label: 'Revenue', data: results.map((x) => Number(x.r.revenue.toFixed(2))), backgroundColor: '#1f9d55', pmFormat: 'money' },
+      { label: 'Profit', data: results.map((x) => Number(x.r.profit.toFixed(2))), backgroundColor: '#2f7fd1', pmFormat: 'money' }
     ]
   };
 
@@ -90,7 +90,7 @@ export default function FeedOptimizer() {
             <p className="note">The laying rate box on each row is optional. Leave it blank to use the shared rate, or enter a different rate if you expect a feed to change production.</p>
           </div>
 
-          {results.length > 0 && <div className="card" style={{ marginBottom: '1.25rem' }}><div className="card-title">Cost, revenue and profit by plan</div><div className="chart-box"><Bar data={chart} options={moneyOptions} /></div></div>}
+          {results.length > 0 && <div className="card" style={{ marginBottom: '1.25rem' }}><div className="card-title">Cost, revenue and profit by plan</div><div className="chart-box"><Bar data={chart} /></div></div>}
 
           <Alert type="warning">The cheapest feed is not automatically the best choice. This tool compares cost and projected profit only. It cannot judge nutrition, bird health or whether a different feed changes egg production, so use the per-plan laying rate and your veterinarian's or nutritionist's advice.</Alert>
 
