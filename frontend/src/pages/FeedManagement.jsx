@@ -61,6 +61,7 @@ export default function FeedManagement() {
         </div>
       )}
       <ReportChart title="Consumption trend" url="/operations/feed/report" refreshKey={key} valueKey="total_kg" valueLabel="Feed used (kg)" color="#2f7fd1"
+        tooltipExtras={(r) => [{ label: 'Feed cost', value: money(r.total_cost) }]}
         tableColumns={[{ key: 'total_kg', label: 'Feed (kg)', render: (r) => num(r.total_kg) }, { key: 'total_cost', label: 'Feed cost', render: (r) => money(r.total_cost) }]} />
     </>
   );

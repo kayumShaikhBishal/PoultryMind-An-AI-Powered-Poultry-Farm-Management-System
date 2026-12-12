@@ -274,6 +274,28 @@ tbody tr:hover { background: var(--row-hover); }
 .empty { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; color: var(--muted); text-align: center; padding: 1.5rem 0 1.25rem; font-size: 0.95rem; }
 .chart-box { position: relative; height: 270px; }
 .chart-box.tall { height: 350px; }
+
+/* Bar chart tooltip: frosted glass card (built in components/charts.js) */
+.pm-tip { position: absolute; z-index: 6; pointer-events: none; min-width: 172px; max-width: 250px; padding: 15px 18px 14px; border-radius: 22px;
+  background: rgba(246, 249, 246, 0.7); -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.75); box-shadow: 0 20px 44px -14px rgba(16, 35, 27, 0.32), 0 2px 8px rgba(16, 35, 27, 0.06);
+  color: var(--ink); font-size: 0.78rem; line-height: 1.35; opacity: 0; transform: translateY(4px); transition: opacity 0.12s ease, transform 0.12s ease; }
+.pm-tip.show { opacity: 1; transform: none; }
+[data-theme='dark'] .pm-tip { background: rgba(16, 32, 24, 0.68); border-color: rgba(255, 255, 255, 0.12); box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.65), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.pm-tip-head { display: flex; align-items: baseline; gap: 8px; }
+.pm-tip-big { font-size: 2.15rem; font-weight: 800; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.pm-tip-unit { font-size: 0.78rem; font-weight: 500; }
+.pm-tip-date { margin-top: 6px; font-size: 0.78rem; }
+.pm-tip-title { margin: 0 0 8px; font-weight: 700; font-size: 0.82rem; }
+.pm-tip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 20px; margin-top: 16px; }
+.pm-tip-cell { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.pm-tip-cell.wide { grid-column: 1 / -1; }
+.pm-tip-k { font-weight: 500; }
+.pm-tip-v { font-size: 0.86rem; font-weight: 800; }
+.pm-tip-row { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.pm-tip-row .pm-tip-k { flex: 1; }
+.pm-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--ink); }
+@media (prefers-reduced-motion: reduce) { .pm-tip { transition: none; } }
 .list { list-style: none; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.92rem; }
 .list li { display: flex; align-items: baseline; gap: 0.6rem; padding: 0.6rem 0; border-bottom: 1px solid var(--line-soft); flex-wrap: wrap; }
 .list li:last-child { border-bottom: none; }

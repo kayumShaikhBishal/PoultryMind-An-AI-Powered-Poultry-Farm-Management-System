@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import api from '../api/axios';
 import CrudManager from '../components/CrudManager';
-import { Bar, Doughnut, moneyOptions, doughnutOptions, COLORS, REVENUE_COLORS } from '../components/charts';
+import { Bar, Doughnut, doughnutOptions, COLORS, REVENUE_COLORS } from '../components/charts';
 import { Alert, Empty, PageHeader, Stat, Tabs, Loading } from '../components/ui';
 import { today, money, errMsg } from '../utils/format';
 
@@ -35,9 +35,9 @@ export default function Finance() {
   const trend = {
     labels: (report?.rows || []).map((r) => r.period),
     datasets: [
-      { label: 'Revenue', data: (report?.rows || []).map((r) => r.revenue), backgroundColor: '#1f9d55' },
-      { label: 'Expenses', data: (report?.rows || []).map((r) => r.expenses), backgroundColor: '#e5484d' },
-      { label: 'Profit', data: (report?.rows || []).map((r) => r.profit), backgroundColor: '#2f7fd1' }
+      { label: 'Revenue', data: (report?.rows || []).map((r) => r.revenue), backgroundColor: '#1f9d55', pmFormat: 'money' },
+      { label: 'Expenses', data: (report?.rows || []).map((r) => r.expenses), backgroundColor: '#e5484d', pmFormat: 'money' },
+      { label: 'Profit', data: (report?.rows || []).map((r) => r.profit), backgroundColor: '#2f7fd1', pmFormat: 'money' }
     ]
   };
   const rev = {
@@ -71,7 +71,7 @@ export default function Finance() {
         <div>
           <div className="card-title"><span>Revenue vs expenses</span>
             <Tabs value={period} onChange={setPeriod} options={[{ value: 'monthly', label: 'Monthly' }, { value: 'yearly', label: 'Yearly' }]} /></div>
-          {!report ? <Loading /> : report.rows.length === 0 ? <Empty>No financial data yet.</Empty> : <div className="chart-box"><Bar data={trend} options={moneyOptions} /></div>}
+          {!report ? <Loading /> : report.rows.length === 0 ? <Empty>No financial data yet.</Empty> : <div className="chart-box"><Bar data={trend} /></div>}
           {report && report.rows.length > 0 && (
             <div className="table-wrap" style={{ marginTop: '1rem' }}><table>
               <thead><tr><th>Period</th><th>Revenue</th><th>Expenses</th><th>Profit</th><th>Margin</th></tr></thead>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../api/axios';
 import { Bird, Egg, Wheat, AlertTriangle, Package, ShoppingCart, Banknote, TrendingUp } from 'lucide-react';
-import { Line, Bar, Doughnut, baseOptions, doughnutOptions, COLORS, REVENUE_COLORS, gradientFill, barGradient } from '../components/charts';
+import { Bar, Doughnut, doughnutOptions, COLORS, REVENUE_COLORS, eggTooltipRows } from '../components/charts';
 import { Mascot } from '../components/Art';
 import { useAuth } from '../context/AuthContext';
 import { Alert, Empty, Loading, Stat } from '../components/ui';
@@ -26,7 +26,6 @@ export default function Dashboard() {
   if (error) return <Alert type="error">{error}</Alert>;
   if (!data) return <Loading text="Loading farm data..." />;
   const { kpis, charts, activities, notifications } = data;
-  const trendOpts = { ...baseOptions, plugins: { legend: { display: false } } };
 
   return (
     <>
@@ -54,16 +53,16 @@ export default function Dashboard() {
       <div className="grid-2">
         <div className="card"><div className="card-title">Egg production (last 14 days)</div>
           {charts.eggTrend.length === 0 ? <Empty>No egg records yet.</Empty> : (
-            <div className="chart-box"><Line options={trendOpts} data={{ labels: charts.eggTrend.map((r) => r.production_date), datasets: [{ label: 'Eggs', data: charts.eggTrend.map((r) => r.eggs_collected), borderColor: '#22c55e', backgroundColor: gradientFill('#22c55e'), fill: true, tension: 0.35, pointBackgroundColor: '#22c55e' }] }} /></div>)}</div>
+            <div className="chart-box"><Bar data={{ labels: charts.eggTrend.map((r) => r.production_date), datasets: [{ label: 'Eggs Collected', data: charts.eggTrend.map((r) => r.eggs_collected), backgroundColor: '#16a34a', pmExtras: charts.eggTrend.map((r) => eggTooltipRows(r)) }] }} /></div>)}</div>
         <div className="card"><div className="card-title">Feed consumption (last 14 days)</div>
           {charts.feedTrend.length === 0 ? <Empty>No feed records yet.</Empty> : (
-            <div className="chart-box"><Bar options={trendOpts} data={{ labels: charts.feedTrend.map((r) => r.consumption_date), datasets: [{ label: 'kg', data: charts.feedTrend.map((r) => r.quantity_kg), backgroundColor: barGradient('#3b82f6') }] }} /></div>)}</div>
+            <div className="chart-box"><Bar data={{ labels: charts.feedTrend.map((r) => r.consumption_date), datasets: [{ label: 'Feed used (kg)', data: charts.feedTrend.map((r) => r.quantity_kg), backgroundColor: '#3b82f6' }] }} /></div>)}</div>
       </div>
 
       <div className="grid-3">
         <div className="card"><div className="card-title">Mortality (last 14 days with losses)</div>
           {charts.mortalityTrend.length === 0 ? <Empty>No mortality recorded.</Empty> : (
-            <div className="chart-box"><Bar options={trendOpts} data={{ labels: charts.mortalityTrend.map((r) => r.mortality_date), datasets: [{ label: 'Birds', data: charts.mortalityTrend.map((r) => r.quantity), backgroundColor: barGradient('#f43f5e') }] }} /></div>)}</div>
+            <div className="chart-box"><Bar data={{ labels: charts.mortalityTrend.map((r) => r.mortality_date), datasets: [{ label: 'Birds lost', data: charts.mortalityTrend.map((r) => r.quantity), backgroundColor: '#f43f5e' }] }} /></div>)}</div>
         <div className="card"><div className="card-title">Expenses by category</div>
           {charts.expenseByCategory.length === 0 ? <Empty>No expenses yet.</Empty> : (
             <div className="chart-box"><Doughnut options={doughnutOptions} data={{ labels: charts.expenseByCategory.map((r) => r.category), datasets: [{ data: charts.expenseByCategory.map((r) => r.total), backgroundColor: COLORS }] }} /></div>)}</div>
