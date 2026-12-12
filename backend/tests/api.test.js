@@ -106,6 +106,8 @@ describe('3. Egg production', () => {
     assert.equal((await call('GET', '/operations/eggs', U)).data.find((r) => r.id === id).eggs_collected, 2000);
     const daily = await call('GET', '/operations/eggs/report?period=daily', U);
     assert.equal(daily.data.rows.length, 10);
+    assert.ok(daily.data.rows.every((r) => r.source === 'Live' && typeof r.notes === 'string'), 'daily rows carry source and notes for the chart tooltip');
+    assert.ok(daily.data.rows.some((r) => r.notes === 'edited'), 'the day note is returned');
     const monthly = await call('GET', '/operations/eggs/report?period=monthly', U);
     const sumMonthly = monthly.data.rows.reduce((s, r) => s + r.total_eggs, 0);
     const sumAll = (await call('GET', '/operations/eggs', U)).data.reduce((s, r) => s + r.eggs_collected, 0);

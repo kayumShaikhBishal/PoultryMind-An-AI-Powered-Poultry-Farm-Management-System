@@ -19,7 +19,7 @@ router.get('/', ah(async (req, res) => {
   const rev = await one('SELECT COALESCE(SUM(amount),0) AS t FROM revenue WHERE user_id = ?');
 
   const [lowStock] = await db.query('SELECT id, item_name, quantity, unit, reorder_threshold FROM inventory WHERE user_id = ? AND quantity <= reorder_threshold ORDER BY item_name', [uid]);
-  const [eggTrend] = await db.query('SELECT * FROM (SELECT production_date, SUM(eggs_collected) AS eggs_collected FROM egg_production WHERE user_id = ? GROUP BY production_date ORDER BY production_date DESC LIMIT 14) t ORDER BY production_date ASC', [uid]);
+  const [eggTrend] = await db.query(`SELECT * FROM (SELECT production_date, SUM(eggs_collected) AS eggs_collected, SUM(damaged_eggs) AS damaged_eggs, CASE WHEN MIN(COALESCE(is_sample, 0)) = 1 THEN 'Sample' WHEN MAX(COALESCE(is_sample, 0)) = 1 THEN 'Mixed' ELSE 'Live' END AS source, COALESCE(GROUP_CONCAT(NULLIF(TRIM(notes), '') ORDER BY id SEPARATOR '; '), '') AS notes FROM egg_production WHERE user_id = ? GROUP BY production_date ORDER BY production_date DESC LIMIT 14) t ORDER BY production_date ASC`, [uid]);
   const [feedTrend] = await db.query('SELECT * FROM (SELECT consumption_date, SUM(quantity_kg) AS quantity_kg FROM feed_consumption WHERE user_id = ? GROUP BY consumption_date ORDER BY consumption_date DESC LIMIT 14) t ORDER BY consumption_date ASC', [uid]);
   const [mortTrend] = await db.query('SELECT * FROM (SELECT mortality_date, SUM(quantity) AS quantity FROM mortality_records WHERE user_id = ? GROUP BY mortality_date ORDER BY mortality_date DESC LIMIT 14) t ORDER BY mortality_date ASC', [uid]);
   const [expenseByCategory] = await db.query('SELECT category, SUM(amount) AS total FROM expenses WHERE user_id = ? GROUP BY category', [uid]);
@@ -61,7 +61,7 @@ router.get('/', ah(async (req, res) => {
       estimated_profit: Number((totalRevenue - totalExpenses).toFixed(2))
     },
     charts: {
-      eggTrend: eggTrend.map((r) => ({ ...r, eggs_collected: Number(r.eggs_collected) })),
+      eggTrend: eggTrend.map((r) => ({ ...r, eggs_collected: Number(r.eggs_collected), damaged_eggs: Number(r.damaged_eggs) })),
       feedTrend: feedTrend.map((r) => ({ ...r, quantity_kg: Number(r.quantity_kg) })),
       mortalityTrend: mortTrend.map((r) => ({ ...r, quantity: Number(r.quantity) })),
       expenseByCategory: expenseByCategory.map((r) => ({ category: r.category, total: Number(r.total) })),
