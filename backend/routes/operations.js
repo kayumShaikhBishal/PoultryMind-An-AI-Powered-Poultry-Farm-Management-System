@@ -34,7 +34,9 @@ router.get('/eggs/report', ah(async (req, res) => {
   const [rows] = await db.query(
     `SELECT ${v.periodExpr(period, 'production_date')} AS period, SUM(eggs_collected) AS total_eggs,
             SUM(damaged_eggs) AS damaged_eggs, COUNT(DISTINCT production_date) AS days,
-            ROUND(SUM(eggs_collected) / COUNT(DISTINCT production_date)) AS avg_per_day
+            ROUND(SUM(eggs_collected) / COUNT(DISTINCT production_date)) AS avg_per_day,
+            CASE WHEN MIN(COALESCE(is_sample, 0)) = 1 THEN 'Sample' WHEN MAX(COALESCE(is_sample, 0)) = 1 THEN 'Mixed' ELSE 'Live' END AS source,
+            ${period === 'daily' ? "COALESCE(GROUP_CONCAT(NULLIF(TRIM(notes), '') ORDER BY id SEPARATOR '; '), '')" : "''"} AS notes
      FROM egg_production WHERE user_id = ?${range} GROUP BY period ORDER BY period ASC`, params);
   res.json({ period, rows: rows.map((r) => ({ ...r, total_eggs: Number(r.total_eggs), damaged_eggs: Number(r.damaged_eggs), avg_per_day: Number(r.avg_per_day) })) });
 }));
