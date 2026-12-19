@@ -11,18 +11,38 @@ Workflow file: [`.github/workflows/tests.yml`](../.github/workflows/tests.yml)
 1. Starts a fresh **MySQL 8** database (inside GitHub's server, separate from anyone's local data).
 2. Installs the Python AI service and starts it on port 5001.
 3. Installs the backend, creates the test database with `npm run setup-db`, and starts the API on port 5000.
-4. Runs the **backend API tests** (`backend/tests/api.test.js`, Node.js built-in test runner).
-5. Runs the **frontend tests** (Jest + React Testing Library): unit tests and full integration tests that drive the real UI against the real backend.
+4. Runs the **backend unit tests** first (no database or server needed).
+5. Runs the **backend API integration tests** (`backend/tests/api.test.js`, Node.js built-in test runner).
+6. Runs the **frontend tests** (Jest + React Testing Library): unit tests and full integration tests that drive the real UI against the real backend.
 
 ## Test levels
 
 | Level | Tool | File | Tests |
 |---|---|---|---|
+| Unit (backend) | node:test | `backend/tests/unit/validate.test.js` | 15 |
+| Unit (backend) | node:test | `backend/tests/unit/auth.test.js` | 6 |
+| Unit (backend) | node:test | `backend/tests/unit/asyncHandler.test.js` | 4 |
 | Unit | Jest | `frontend/src/utils/simulate.test.js` | 3 |
 | Unit | Jest | `frontend/src/components/charts.test.js` | 2 |
 | Integration (API + DB + AI) | node:test | `backend/tests/api.test.js` | 26 |
 | System / UI integration | Jest + React Testing Library | `frontend/src/App.integration.test.js` | 16 |
-| **Total** | | | **47** |
+| **Total** | | | **72** |
+
+## Backend unit test cases (`backend/tests/unit/`)
+
+Unit tests check one small piece of code on its own, using fake request/response objects. They need no MySQL, no running server and no AI service. Run them with `cd backend && npm run test:unit`.
+
+| File | Unit under test | What is checked |
+|---|---|---|
+| `validate.test.js` | `isDate()` | Accepts real `YYYY-MM-DD` dates; rejects wrong formats, impossible dates, non-strings |
+| `validate.test.js` | `num()`, `isInt()` | Numeric strings convert; empty/null become NaN (not 0); whole numbers only |
+| `validate.test.js` | `text()` | Required vs optional text, length limits, non-string values rejected |
+| `validate.test.js` | `oneOf()` | Only values from the allowed list (case-sensitive) |
+| `validate.test.js` | `dateRange()` | Builds `?` placeholders for valid filters; ignores invalid or injected dates |
+| `validate.test.js` | `periodExpr()` | Daily / weekly / monthly / yearly grouping; unknown period falls back to daily |
+| `validate.test.js` | `bad()`, `notFound()` | Send 400 / 404 with the right message |
+| `auth.test.js` | `authenticateToken` | Valid token passes and sets `req.user`; missing header, wrong scheme, garbage, forged (wrong secret) and expired tokens get 401 |
+| `asyncHandler.test.js` | `asyncHandler` | Passes req/res/next; thrown errors and rejected promises go to `next(err)`; success does not call `next` |
 
 ## Backend API test cases (`backend/tests/api.test.js`)
 
@@ -70,8 +90,11 @@ Workflow file: [`.github/workflows/tests.yml`](../.github/workflows/tests.yml)
 cd ai-service && python app.py
 cd backend && npm start
 
-# 2. Backend tests
-cd backend && npm test
+# Backend unit tests only (no MySQL or server needed)
+cd backend && npm run test:unit
+
+# 2. Backend API integration tests
+cd backend && npm run test:api
 
 # 3. Frontend tests
 cd frontend && npm test
@@ -81,5 +104,5 @@ cd frontend && npm test
 
 1. Open the repository and click the **Actions** tab.
 2. Click the latest **Software Tests** run.
-3. Open the job to see every step; expand **Run backend API tests** and **Run frontend tests** to see each test case and the pass/fail summary.
+3. Open the job to see every step; expand **Run backend unit tests**, **Run backend API integration tests** and **Run frontend tests** to see each test case and the pass/fail summary.
 4. To run it again by hand: **Actions → Software Tests → Run workflow**.
