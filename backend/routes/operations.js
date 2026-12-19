@@ -3,6 +3,7 @@ const db = require('../config/db');
 const auth = require('../middleware/auth');
 const ah = require('../middleware/asyncHandler');
 const v = require('../middleware/validate');
+const { mortalityRatePct } = require('../utils/calculations');
 
 const router = express.Router();
 router.use(auth);
@@ -208,7 +209,7 @@ router.get('/mortality/report', ah(async (req, res) => {
     period,
     rows: rows.map((r) => ({ ...r, total_deaths: Number(r.total_deaths) })),
     byCategory: byCategory.map((r) => ({ ...r, total_deaths: Number(r.total_deaths) })),
-    summary: { total_deaths: total, active_birds: Number(birds.n), mortality_rate_pct: Number(birds.n) + total > 0 ? Number(((total / (Number(birds.n) + total)) * 100).toFixed(2)) : 0 }
+    summary: { total_deaths: total, active_birds: Number(birds.n),mortality_rate_pct: mortalityRatePct(total, Number(birds.n))}
   });
 }));
 
