@@ -9,7 +9,7 @@ on:
 
 jobs:
   test:
-    name: Backend API + Frontend tests
+    name: Unit + Integration tests
     runs-on: ubuntu-latest
 
     services:
@@ -55,6 +55,10 @@ jobs:
         working-directory: backend
         run: npm ci
 
+      - name: Run backend unit tests (no database needed)
+        working-directory: backend
+        run: npm run test:unit
+
       - name: Create test database (CI only, fresh MySQL)
         working-directory: backend
         run: npm run setup-db
@@ -75,9 +79,9 @@ jobs:
           done
           echo "Services did not start"; cat backend/backend.log ai-service/ai.log; exit 1
 
-      - name: Run backend API tests
+      - name: Run backend API integration tests
         working-directory: backend
-        run: npm test
+        run: npm run test:api
 
       - name: Install frontend dependencies
         working-directory: frontend
