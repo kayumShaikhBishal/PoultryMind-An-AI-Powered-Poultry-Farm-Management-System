@@ -4,6 +4,8 @@ PoultryMind is a web application that helps a poultry farmer record daily farm w
 
 **CSE327 Software Engineering Project**
 
+[![Software Tests](https://github.com/kayumShaikhBishal/PoultryMind-An-AI-Powered-Poultry-Farm-Management-System/actions/workflows/tests.yml/badge.svg)](https://github.com/kayumShaikhBishal/PoultryMind-An-AI-Powered-Poultry-Farm-Management-System/actions/workflows/tests.yml) · See [docs/TESTING.md](docs/TESTING.md) for all test cases.
+
 ---
 
 ## Table of contents

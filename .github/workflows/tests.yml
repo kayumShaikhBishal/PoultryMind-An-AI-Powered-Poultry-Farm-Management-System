@@ -1,0 +1,94 @@
+name: Software Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Backend API + Frontend tests
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: poultrymind_db
+      JWT_SECRET: ci_only_test_secret
+      AI_SERVICE_URL: http://localhost:5001
+      PORT: 5000
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install AI service dependencies
+        run: pip install -r ai-service/requirements.txt
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Create test database (CI only, fresh MySQL)
+        working-directory: backend
+        run: npm run setup-db
+
+      - name: Start AI service (port 5001)
+        working-directory: ai-service
+        run: nohup python app.py > ai.log 2>&1 &
+
+      - name: Start backend (port 5000)
+        working-directory: backend
+        run: nohup node server.js > backend.log 2>&1 &
+
+      - name: Wait for services
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:5000/api/health && curl -sf http://localhost:5001/health && exit 0
+            sleep 2
+          done
+          echo "Services did not start"; cat backend/backend.log ai-service/ai.log; exit 1
+
+      - name: Run backend API tests
+        working-directory: backend
+        run: npm test
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run frontend tests (unit + integration)
+        working-directory: frontend
+        env:
+          CI: true
+        run: npm test
+
+      - name: Show service logs on failure
+        if: failure()
+        run: cat backend/backend.log ai-service/ai.log || true
